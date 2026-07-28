@@ -2,16 +2,37 @@ name: Deploy
 
 on:
   push:
-    branches:
-      - develop
-      - main
+    branches: [main]
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Trigger Railway deploy
-        run: |
-          curl -X POST "${{ secrets.RAILWAY_DEPLOY_HOOK }}"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Copy dist/ to droplet
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DROPLET_HOST }}
+          username: root
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          fingerprint: ${{ secrets.DROPLET_FINGERPRINT }}
+          source: dist/
+          target: /root/splitpay
+          strip_components: 0
+          rm: true
+      - name: Restart PM2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DROPLET_HOST }}
+          username: root
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          fingerprint: ${{ secrets.DROPLET_FINGERPRINT }}
+          script: |
+            cd /root/splitpay && pm2 restart ecosystem.config.cjs --update-env

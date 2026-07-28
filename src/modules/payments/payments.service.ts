@@ -379,14 +379,20 @@ export class PaymentsService {
       });
     }
 
+    if (!records || records.length === 0) {
+      throw new BadRequestException(
+        'Belum ada tagihan yang di-generate untuk periode ini. Silakan pastikan anggota sudah ditambahkan dan jumlah patungan valid.',
+      );
+    }
+
     const hostName = group.host?.name || 'Host';
     const now = new Date();
     const dueDate = new Date(period.dueDate);
-    const diffTime = dueDate.getTime() - now.getTime();
-    const daysUntilDue = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
+    // ponytail: EXPIRED = record lewat grace period (frontend menyebutnya "overdue")
     const pendingRecords = records.filter(
-      (r) => r.status === PaymentStatus.PENDING,
+      (r) => r.status === PaymentStatus.PENDING || r.status === PaymentStatus.EXPIRED,
     );
 
     let sent = 0;
@@ -409,6 +415,12 @@ export class PaymentsService {
         notificationPreference: member.notificationPreference,
       });
       sent++;
+    }
+
+    if (sent === 0 && pendingRecords.length > 0) {
+      throw new BadRequestException(
+        'Tidak ada notifikasi yang terkirim (mungkin karena hanya tersisa Host).',
+      );
     }
 
     return { sent };
