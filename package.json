@@ -4,6 +4,7 @@
   "description": "",
   "author": "",
   "private": true,
+  "packageManager": "pnpm@10.0.0",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=20 <23",
