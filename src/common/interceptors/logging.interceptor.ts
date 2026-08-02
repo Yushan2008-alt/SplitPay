@@ -30,7 +30,12 @@ function maskSensitive(obj: unknown): unknown {
   return result;
 }
 
-function jsonLog(level: string, context: string, message: string, extra: Record<string, unknown> = {}) {
+function jsonLog(
+  level: string,
+  context: string,
+  message: string,
+  extra: Record<string, unknown> = {},
+) {
   const entry = {
     timestamp: new Date().toISOString(),
     level,
@@ -74,7 +79,13 @@ export class LoggingInterceptor implements NestInterceptor {
           const ms = Date.now() - start;
           const msg = `${method} ${url} ${res.statusCode} — ${ms}ms`;
           if (process.env.NODE_ENV === 'production') {
-            jsonLog('info', 'HTTP', msg, { method, url, statusCode: res.statusCode, durationMs: ms, requestId });
+            jsonLog('info', 'HTTP', msg, {
+              method,
+              url,
+              statusCode: res.statusCode,
+              durationMs: ms,
+              requestId,
+            });
           } else {
             this.logger.log(msg);
           }
@@ -83,7 +94,13 @@ export class LoggingInterceptor implements NestInterceptor {
           const ms = Date.now() - start;
           const msg = `${method} ${url} ERROR — ${ms}ms — ${String(err)}`;
           if (process.env.NODE_ENV === 'production') {
-            jsonLog('warn', 'HTTP', msg, { method, url, durationMs: ms, error: String(err), requestId });
+            jsonLog('warn', 'HTTP', msg, {
+              method,
+              url,
+              durationMs: ms,
+              error: String(err),
+              requestId,
+            });
           } else {
             this.logger.warn(msg);
           }

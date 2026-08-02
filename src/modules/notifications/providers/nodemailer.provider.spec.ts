@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { NodemailerProvider } from './nodemailer.provider';
 import * as nodemailer from 'nodemailer';
-import type { Transporter } from 'nodemailer';
 
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn(),
@@ -30,7 +29,7 @@ describe('NodemailerProvider', () => {
 
     (nodemailer.createTransport as jest.Mock).mockReturnValue({
       sendMail: mockSendMail,
-    } as unknown as Transporter);
+    });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -56,7 +55,7 @@ describe('NodemailerProvider', () => {
         return null;
       });
 
-      const testProvider = new NodemailerProvider(configService as any);
+      const testProvider = new NodemailerProvider(configService);
       expect(testProvider.isConfigured()).toBe(false);
     });
 
@@ -69,7 +68,7 @@ describe('NodemailerProvider', () => {
         return null;
       });
 
-      const testProvider = new NodemailerProvider(configService as any);
+      const testProvider = new NodemailerProvider(configService);
       expect(testProvider).toBeDefined();
       expect(testProvider.isConfigured()).toBe(true);
     });
@@ -83,7 +82,7 @@ describe('NodemailerProvider', () => {
         return null;
       });
 
-      const testProvider = new NodemailerProvider(configService as any);
+      const testProvider = new NodemailerProvider(configService);
       const result = await testProvider.sendEmail({
         to: 'user@example.com',
         subject: 'Test',
@@ -171,7 +170,7 @@ describe('NodemailerProvider', () => {
 
     it('should return false when SMTP_HOST is not set', () => {
       configService.get.mockImplementation(() => null);
-      const testProvider = new NodemailerProvider(configService as any);
+      const testProvider = new NodemailerProvider(configService);
       expect(testProvider.isConfigured()).toBe(false);
     });
   });

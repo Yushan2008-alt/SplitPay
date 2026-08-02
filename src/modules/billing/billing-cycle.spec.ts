@@ -29,7 +29,11 @@ describe('BillingCycleService — period date computation', () => {
     const now = new Date('2025-02-01');
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     const dueDay = 30; // requested 30th
-    const dueDate = new Date(now.getFullYear(), now.getMonth(), Math.min(dueDay, end.getDate()));
+    const dueDate = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      Math.min(dueDay, end.getDate()),
+    );
     expect(dueDate.getDate()).toBe(28);
   });
 
@@ -40,7 +44,11 @@ describe('BillingCycleService — period date computation', () => {
     const alreadyPassed = thisMonthDue < now;
     expect(alreadyPassed).toBe(true);
     // → push to next month
-    const nextMonthDue = new Date(now.getFullYear(), now.getMonth() + 1, dueDay);
+    const nextMonthDue = new Date(
+      now.getFullYear(),
+      now.getMonth() + 1,
+      dueDay,
+    );
     expect(nextMonthDue.getMonth()).toBe(now.getMonth() + 1);
   });
 });
@@ -52,7 +60,7 @@ describe('BillingCycleService — updateCycleStatus logic', () => {
       { status: PaymentStatus.PAID },
       { status: PaymentStatus.PAID },
     ];
-    const allPaid = records.every(r => r.status === PaymentStatus.PAID);
+    const allPaid = records.every((r) => r.status === PaymentStatus.PAID);
     const result = allPaid ? PeriodStatus.COMPLETED : PeriodStatus.ACTIVE;
     expect(result).toBe(PeriodStatus.COMPLETED);
   });
@@ -62,9 +70,13 @@ describe('BillingCycleService — updateCycleStatus logic', () => {
       { status: PaymentStatus.PAID },
       { status: PaymentStatus.PENDING },
     ];
-    const allPaid = records.every(r => r.status === PaymentStatus.PAID);
-    const anyPaid = records.some(r => r.status === PaymentStatus.PAID);
-    const result = allPaid ? PeriodStatus.COMPLETED : anyPaid ? PeriodStatus.ACTIVE : PeriodStatus.UPCOMING;
+    const allPaid = records.every((r) => r.status === PaymentStatus.PAID);
+    const anyPaid = records.some((r) => r.status === PaymentStatus.PAID);
+    const result = allPaid
+      ? PeriodStatus.COMPLETED
+      : anyPaid
+        ? PeriodStatus.ACTIVE
+        : PeriodStatus.UPCOMING;
     expect(result).toBe(PeriodStatus.ACTIVE);
   });
 
@@ -73,9 +85,13 @@ describe('BillingCycleService — updateCycleStatus logic', () => {
       { status: PaymentStatus.PENDING },
       { status: PaymentStatus.PENDING },
     ];
-    const allPaid = records.every(r => r.status === PaymentStatus.PAID);
-    const anyPaid = records.some(r => r.status === PaymentStatus.PAID);
-    const result = allPaid ? PeriodStatus.COMPLETED : anyPaid ? PeriodStatus.ACTIVE : PeriodStatus.UPCOMING;
+    const allPaid = records.every((r) => r.status === PaymentStatus.PAID);
+    const anyPaid = records.some((r) => r.status === PaymentStatus.PAID);
+    const result = allPaid
+      ? PeriodStatus.COMPLETED
+      : anyPaid
+        ? PeriodStatus.ACTIVE
+        : PeriodStatus.UPCOMING;
     expect(result).toBe(PeriodStatus.UPCOMING);
   });
 

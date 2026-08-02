@@ -45,8 +45,8 @@ export function setupSwagger(app: INestApplication): void {
 </head>
 <body>
   <div id="swagger-ui"></div>
-  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"><\/script>
-  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
   <script>
     window.onload = function() {
       SwaggerUIBundle({
@@ -61,7 +61,7 @@ export function setupSwagger(app: INestApplication): void {
         operationsSorter: 'alpha',
       });
     };
-  <\/script>
+  </script>
 </body>
 </html>`);
   });

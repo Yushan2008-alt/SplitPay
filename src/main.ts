@@ -30,9 +30,13 @@ async function bootstrap() {
 
   // [SECURITY] CORS – hanya izinkan origin frontend terdaftar + Swagger UI
   app.enableCors({
-    origin: function (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
+    origin: function (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) {
       if (!origin) return callback(null, true);
-      const allowed = process.env.FRONTEND_URL?.split(',').map((s) => s.trim()) ?? [];
+      const allowed =
+        process.env.FRONTEND_URL?.split(',').map((s) => s.trim()) ?? [];
       callback(null, allowed.includes(origin));
     },
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],

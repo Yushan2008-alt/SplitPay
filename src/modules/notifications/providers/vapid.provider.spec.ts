@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { VAPIDProvider, type PushPayload, type PushSubscription } from './vapid.provider';
+import {
+  VAPIDProvider,
+  type PushPayload,
+  type PushSubscription,
+} from './vapid.provider';
 
 describe('VAPIDProvider', () => {
   let provider: VAPIDProvider;
@@ -63,7 +67,7 @@ describe('VAPIDProvider', () => {
         return null;
       });
 
-      const testProvider = new VAPIDProvider(configService as any);
+      const testProvider = new VAPIDProvider(configService);
       await testProvider.onModuleInit();
 
       expect(testProvider.getConfigured()).toBe(false);
@@ -77,7 +81,7 @@ describe('VAPIDProvider', () => {
   describe('sendPush', () => {
     it('should return success in dev mode (not configured)', async () => {
       configService.get.mockImplementation(() => null);
-      const testProvider = new VAPIDProvider(configService as any);
+      const testProvider = new VAPIDProvider(configService);
       await testProvider.onModuleInit();
 
       const result = await testProvider.sendPush(mockSubscription, mockPayload);
@@ -91,22 +95,22 @@ describe('VAPIDProvider', () => {
       expect(true).toBe(true);
     });
 
-    it('should handle 410 Gone (stale subscription)', async () => {
+    it('should handle 410 Gone (stale subscription)', () => {
       // Mock webpush.sendNotification to throw 410 error
       // (Requires mocking web-push library, skipped in unit test)
-      
+
       // Verify logic: statusCode === 410 → shouldRemove = true
       expect(provider).toBeDefined();
     });
 
-    it('should handle 404 Not Found (invalid subscription)', async () => {
+    it('should handle 404 Not Found (invalid subscription)', () => {
       // Mock webpush.sendNotification to throw 404 error
-      
+
       // Verify logic: statusCode === 404 → shouldRemove = true
       expect(provider).toBeDefined();
     });
 
-    it('should not mark subscription for removal on temporary errors (500)', async () => {
+    it('should not mark subscription for removal on temporary errors (500)', () => {
       // Verify logic: statusCode !== 410 && !== 404 → shouldRemove = false
       expect(provider).toBeDefined();
     });

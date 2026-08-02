@@ -8,7 +8,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import {
   GatewayProvider,
-  GroupEntity,
   PaymentConfirmationSource,
   PaymentRecordEntity,
   PaymentStatus,
@@ -80,7 +79,7 @@ export class WebhooksService {
   }): Promise<void> {
     const gateway = this.gatewayFactory.getGateway({
       paymentProvider: params.provider,
-    } as GroupEntity);
+    });
     const event = gateway.parseWebhookPayload(params.rawBody);
 
     await this.dataSource.transaction(async (manager) => {
@@ -116,7 +115,12 @@ export class WebhooksService {
           })
           .where('id = :id', { id: record.id })
           .execute();
-        await manager.increment(PaymentRecordEntity, { id: record.id }, 'version', 1);
+        await manager.increment(
+          PaymentRecordEntity,
+          { id: record.id },
+          'version',
+          1,
+        );
         await this.notifyAmountMismatch(record, event.amount);
       } else {
         const nextStatus =
@@ -140,7 +144,12 @@ export class WebhooksService {
               : record.confirmedBy,
           gatewayTransactionId: event.gatewayTransactionId,
         });
-        await manager.increment(PaymentRecordEntity, { id: record.id }, 'version', 1);
+        await manager.increment(
+          PaymentRecordEntity,
+          { id: record.id },
+          'version',
+          1,
+        );
       }
 
       await manager.update(PaymentWebhookLogEntity, params.webhookLogId, {

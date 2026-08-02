@@ -38,7 +38,9 @@ export class NotificationLogRepository extends BaseRepository<NotificationLogEnt
     });
   }
 
-  async findByStatus(status: NotificationStatus): Promise<NotificationLogEntity[]> {
+  async findByStatus(
+    status: NotificationStatus,
+  ): Promise<NotificationLogEntity[]> {
     return this.repo.find({
       where: { status },
       order: { createdAt: 'ASC' },

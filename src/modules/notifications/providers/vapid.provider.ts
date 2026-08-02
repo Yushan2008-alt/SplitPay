@@ -35,7 +35,7 @@ export interface PushSubscription {
 
 /**
  * VAPIDProvider
- * 
+ *
  * Manages Web Push notifications via VAPID protocol.
  * Initializes web-push library with VAPID keys on module init.
  */
@@ -49,7 +49,8 @@ export class VAPIDProvider implements OnModuleInit {
   onModuleInit() {
     const publicKey = this.config.get<string>('VAPID_PUBLIC_KEY');
     const privateKey = this.config.get<string>('VAPID_PRIVATE_KEY');
-    const subject = this.config.get<string>('VAPID_SUBJECT') ?? 'mailto:admin@splitpay.id';
+    const subject =
+      this.config.get<string>('VAPID_SUBJECT') ?? 'mailto:admin@splitpay.id';
 
     if (!publicKey || !privateKey) {
       this.logger.warn(
@@ -72,11 +73,11 @@ export class VAPIDProvider implements OnModuleInit {
 
   /**
    * Send push notification to a single subscription.
-   * 
+   *
    * @param subscription - Push subscription from browser
    * @param payload - Notification content
    * @returns Success/failure status with error details
-   * 
+   *
    * Status codes:
    * - 410 Gone: Subscription expired (should be removed from DB)
    * - 404 Not Found: Subscription invalid (should be removed from DB)

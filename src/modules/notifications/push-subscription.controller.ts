@@ -20,7 +20,10 @@ import {
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { PushSubscriptionService } from './push-subscription.service.js';
-import { SubscribePushDto, UnsubscribePushDto } from './dto/push-subscription.dto.js';
+import {
+  SubscribePushDto,
+  UnsubscribePushDto,
+} from './dto/push-subscription.dto.js';
 
 @Controller('push')
 @UseGuards(JwtAuthGuard)

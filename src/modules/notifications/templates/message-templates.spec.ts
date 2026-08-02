@@ -57,7 +57,7 @@ describe('Message Templates', () => {
 
     it('should build plain text message', () => {
       const message = buildWAReminder(baseParams);
-      
+
       expect(message).toContain('John Doe');
       expect(message).toContain('Netflix Premium');
       expect(message).toContain('Jane Host');
@@ -67,7 +67,9 @@ describe('Message Templates', () => {
 
     it('should include signed URL', () => {
       const message = buildWAReminder(baseParams);
-      expect(message).toContain('https://api.splitpay.id/payments/confirm?token=abc123');
+      expect(message).toContain(
+        'https://api.splitpay.id/payments/confirm?token=abc123',
+      );
     });
 
     it('should not contain HTML tags', () => {
@@ -81,7 +83,7 @@ describe('Message Templates', () => {
         ...baseParams,
         memberName: '**Evil** Script\n<script>alert(1)</script>',
       });
-      
+
       expect(message).not.toContain('<script>');
       expect(message).not.toContain('**');
       expect(message).toContain('Evil Script'); // Sanitized - HTML and markdown removed
@@ -123,7 +125,7 @@ describe('Message Templates', () => {
 
     it('should build plain text message', () => {
       const message = buildWAConfirmed(baseParams);
-      
+
       expect(message).toContain('Jane Host');
       expect(message).toContain('John Doe');
       expect(message).toContain('Netflix Premium');
@@ -141,7 +143,7 @@ describe('Message Templates', () => {
         ...baseParams,
         memberName: '**Hacker** `code`\nNewline',
       });
-      
+
       expect(message).not.toContain('**');
       expect(message).not.toContain('`');
       expect(message).toContain('Hacker code Newline'); // Sanitized
@@ -166,7 +168,7 @@ describe('Message Templates', () => {
 
     it('should build plain text message', () => {
       const message = buildWAOverdue(baseParams);
-      
+
       expect(message).toContain('John Doe');
       expect(message).toContain('Netflix Premium');
       expect(message).toContain('Rp 50.000');
@@ -186,7 +188,9 @@ describe('Message Templates', () => {
 
     it('should include confirm URL', () => {
       const message = buildWAOverdue(baseParams);
-      expect(message).toContain('https://api.splitpay.id/payments/confirm?token=abc123');
+      expect(message).toContain(
+        'https://api.splitpay.id/payments/confirm?token=abc123',
+      );
     });
 
     it('should sanitize all user inputs', () => {
@@ -196,7 +200,7 @@ describe('Message Templates', () => {
         serviceName: '_Phishing_`Service`',
         hostName: '`Malicious`~Host',
       });
-      
+
       expect(message).not.toContain('**');
       expect(message).not.toContain('`');
       expect(message).not.toContain('~');

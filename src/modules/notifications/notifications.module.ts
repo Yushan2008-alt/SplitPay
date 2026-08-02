@@ -1,6 +1,9 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { NotificationLogEntity, PushSubscriptionEntity } from '../../database/entities/index.js';
+import {
+  NotificationLogEntity,
+  PushSubscriptionEntity,
+} from '../../database/entities/index.js';
 import { PushSubscriptionRepository } from '../../database/repositories/push-subscription.repository.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { NotificationsService } from './notifications.service.js';

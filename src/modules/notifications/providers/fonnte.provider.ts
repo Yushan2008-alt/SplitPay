@@ -4,7 +4,7 @@ import axios, { AxiosError } from 'axios';
 
 /**
  * FonnteProvider
- * 
+ *
  * Sends WhatsApp messages via Fonnte API.
  * Handles phone normalization and API communication.
  */
@@ -27,7 +27,7 @@ export class FonnteProvider {
 
   /**
    * Send WhatsApp message via Fonnte API.
-   * 
+   *
    * @param phone - Phone number (will be normalized)
    * @param message - Plain text message content
    * @returns Success/failure status
@@ -98,12 +98,12 @@ export class FonnteProvider {
 
   /**
    * Normalize phone number for Fonnte API.
-   * 
+   *
    * Rules:
    * - Remove leading 0 (Indonesian local format)
    * - Remove leading + (international format)
    * - Add 62 prefix if not present
-   * 
+   *
    * Examples:
    * - 081234567890 → 6281234567890
    * - +6281234567890 → 6281234567890

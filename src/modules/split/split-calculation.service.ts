@@ -24,8 +24,8 @@ export interface SplitInput {
   memberId: string;
   email: string;
   sharePercentage?: number; // for CUSTOM_PERCENTAGE
-  shareAmount?: number;     // for CUSTOM_NOMINAL
-  joinDate?: Date;          // for PRO_RATA
+  shareAmount?: number; // for CUSTOM_NOMINAL
+  joinDate?: Date; // for PRO_RATA
 }
 
 /** Maximum allowed rounding error in Rupiah (1 Rp tolerance) */
@@ -201,8 +201,6 @@ export class SplitCalculationService {
       periodEnd ??
       new Date(start.getFullYear(), start.getMonth() + 1, start.getDate());
 
-    const totalDays = daysBetween(start, end);
-
     const activeDays = members.map((m) => {
       const joined = m.joinedAt > start ? m.joinedAt : start;
       return Math.max(1, daysBetween(joined, end));
@@ -229,23 +227,18 @@ export class SplitCalculationService {
   // ─── PURE FUNCTIONS (used in unit tests directly) ─────────────────────────
 
   /** Pure: equal split with remainder to first */
-  static equalSplit(
-    totalCostCents: number,
-    count: number,
-  ): number[] {
+  static equalSplit(totalCostCents: number, count: number): number[] {
     if (count === 0) return [];
     const base = Math.floor(totalCostCents / count);
     const remainder = totalCostCents - base * count;
-    return Array.from({ length: count }, (_, i) =>
-      base + (i === 0 ? remainder : 0),
+    return Array.from(
+      { length: count },
+      (_, i) => base + (i === 0 ? remainder : 0),
     );
   }
 
   /** Pure: custom percent split */
-  static percentSplit(
-    totalCostCents: number,
-    percentages: number[],
-  ): number[] {
+  static percentSplit(totalCostCents: number, percentages: number[]): number[] {
     const total = percentages.reduce((a, b) => a + b, 0);
     if (Math.abs(total - 100) > 0.01)
       throw new Error(`Total percent ${total} ≠ 100`);
@@ -257,10 +250,7 @@ export class SplitCalculationService {
   }
 
   /** Pure: pro-rata split by active days */
-  static proRataSplit(
-    totalCostCents: number,
-    activeDays: number[],
-  ): number[] {
+  static proRataSplit(totalCostCents: number, activeDays: number[]): number[] {
     const totalDays = activeDays.reduce((a, b) => a + b, 0);
     const raw = activeDays.map((d) =>
       Math.floor((totalCostCents * d) / totalDays),
@@ -284,7 +274,10 @@ export class SplitCalculationService {
   ): void {
     const totalCostCents = Math.round(parseFloat(group.totalAmount) * 100);
 
-    if (group.splitMethod === SplitMethod.CUSTOM_NOMINAL && newShareAmount !== undefined) {
+    if (
+      group.splitMethod === SplitMethod.CUSTOM_NOMINAL &&
+      newShareAmount !== undefined
+    ) {
       // Will be validated in full after add — just quick check here
       if (Math.round(newShareAmount * 100) > totalCostCents) {
         throw new BadRequestException({
@@ -294,7 +287,10 @@ export class SplitCalculationService {
       }
     }
 
-    if (group.splitMethod === SplitMethod.CUSTOM_PERCENTAGE && newSharePercentage !== undefined) {
+    if (
+      group.splitMethod === SplitMethod.CUSTOM_PERCENTAGE &&
+      newSharePercentage !== undefined
+    ) {
       if (newSharePercentage > 100 || newSharePercentage < 0) {
         throw new BadRequestException({
           code: ErrorCode.SPLIT_AMOUNT_MISMATCH,

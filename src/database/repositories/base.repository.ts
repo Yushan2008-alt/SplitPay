@@ -15,7 +15,10 @@ export abstract class BaseRepository<T extends BaseEntity> {
     const entity = await this.findById(id);
     if (!entity) {
       // ponytail: don't leak entity type or ID — use generic message
-      throw new NotFoundException({ code: ErrorCode.VALIDATION_ERROR, message: 'Data tidak ditemukan' });
+      throw new NotFoundException({
+        code: ErrorCode.VALIDATION_ERROR,
+        message: 'Data tidak ditemukan',
+      });
     }
     return entity;
   }

@@ -34,7 +34,10 @@ export class BillingCycleService {
   async generateNextCycle(groupId: string): Promise<PaymentPeriodEntity> {
     const group = await this.groupRepo.findByIdOrFail(groupId);
 
-    if (group.status === GroupStatus.PAUSED || group.status === GroupStatus.CANCELLED) {
+    if (
+      group.status === GroupStatus.PAUSED ||
+      group.status === GroupStatus.CANCELLED
+    ) {
       throw new BadRequestException({
         code: ErrorCode.PERIOD_NOT_FOUND,
         message:
@@ -87,7 +90,9 @@ export class BillingCycleService {
       });
     }
 
-    this.logger.log(`Generated billing cycle for group ${groupId}: ${period.id}`);
+    this.logger.log(
+      `Generated billing cycle for group ${groupId}: ${period.id}`,
+    );
     return period;
   }
 
@@ -152,7 +157,11 @@ export class BillingCycleService {
       // Period = current month, due on dueDay
       periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
       periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0); // last day of month
-      dueDate = new Date(now.getFullYear(), now.getMonth(), Math.min(dueDay, periodEnd.getDate()));
+      dueDate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        Math.min(dueDay, periodEnd.getDate()),
+      );
 
       // If dueDate already passed, push to next month
       if (dueDate < now) {

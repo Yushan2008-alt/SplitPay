@@ -72,7 +72,10 @@ export class MembersService {
     const email = dto.email.toLowerCase().trim();
 
     // Check for active member (duplicate)
-    const activeMember = await this.memberRepo.findByGroupAndEmail(groupId, email);
+    const activeMember = await this.memberRepo.findByGroupAndEmail(
+      groupId,
+      email,
+    );
     if (activeMember) {
       throw new ConflictException({
         code: ErrorCode.MEMBER_ALREADY_EXISTS,
@@ -81,7 +84,10 @@ export class MembersService {
     }
 
     // Check for soft-deleted member to revive
-    const deletedMember = await this.memberRepo.findDeletedByGroupAndEmail(groupId, email);
+    const deletedMember = await this.memberRepo.findDeletedByGroupAndEmail(
+      groupId,
+      email,
+    );
 
     if (deletedMember) {
       // Validate split constraint before reactivating
@@ -110,8 +116,10 @@ export class MembersService {
         userId: user?.id ?? deletedMember.userId,
         displayName: dto.displayName,
         shareAmount: String(shareAmount),
-        sharePercentage: sharePercentage !== null ? String(sharePercentage) : null,
-        notificationPreference: dto.notificationPreference ?? NotificationPreference.BOTH,
+        sharePercentage:
+          sharePercentage !== null ? String(sharePercentage) : null,
+        notificationPreference:
+          dto.notificationPreference ?? NotificationPreference.BOTH,
         status: MemberStatus.ACTIVE,
       });
 
@@ -123,9 +131,15 @@ export class MembersService {
       const upcoming = await this.periodRepo.findAllUpcomingByGroup(groupId);
       const newShare = String(shareAmount);
       for (const period of upcoming) {
-        const existing = await this.recordRepo.findByPeriodAndMember(period.id, deletedMember.id);
+        const existing = await this.recordRepo.findByPeriodAndMember(
+          period.id,
+          deletedMember.id,
+        );
         if (existing) {
-          await this.recordRepo.update(existing.id, { amountDue: newShare, status: PaymentStatus.PENDING });
+          await this.recordRepo.update(existing.id, {
+            amountDue: newShare,
+            status: PaymentStatus.PENDING,
+          });
         } else {
           await this.recordRepo.createEntity({
             periodId: period.id,
@@ -137,7 +151,9 @@ export class MembersService {
       }
 
       if (user) await this.cacheService.del(`cache:user:${user.id}:groups`);
-      return this.memberRepo.findById(deletedMember.id) as Promise<GroupMemberEntity>;
+      return this.memberRepo.findById(
+        deletedMember.id,
+      ) as Promise<GroupMemberEntity>;
     }
 
     // Validate split constraint before adding
@@ -169,8 +185,10 @@ export class MembersService {
       displayName: dto.displayName,
       role: MemberRole.PAYER,
       shareAmount: String(shareAmount),
-      sharePercentage: sharePercentage !== null ? String(sharePercentage) : null,
-      notificationPreference: dto.notificationPreference ?? NotificationPreference.BOTH,
+      sharePercentage:
+        sharePercentage !== null ? String(sharePercentage) : null,
+      notificationPreference:
+        dto.notificationPreference ?? NotificationPreference.BOTH,
       status: MemberStatus.ACTIVE,
     });
 
@@ -183,7 +201,10 @@ export class MembersService {
     const upcoming = await this.periodRepo.findAllUpcomingByGroup(groupId);
     const newShare = String(shareAmount);
     for (const period of upcoming) {
-      const existing = await this.recordRepo.findByPeriodAndMember(period.id, member.id);
+      const existing = await this.recordRepo.findByPeriodAndMember(
+        period.id,
+        member.id,
+      );
       if (!existing) {
         await this.recordRepo.createEntity({
           periodId: period.id,
@@ -238,19 +259,32 @@ export class MembersService {
     // ponytail: throw 403 (not 404) to prevent group/member enumeration
     const group = await this.groupRepo.findById(groupId);
     if (!group) {
-      throw new ForbiddenException({ code: ErrorCode.FORBIDDEN, message: 'Akses ditolak' });
+      throw new ForbiddenException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'Akses ditolak',
+      });
     }
 
     const member = await this.memberRepo.findById(memberId);
-    if (!member || member.groupId !== groupId || member.status !== MemberStatus.ACTIVE) {
-      throw new ForbiddenException({ code: ErrorCode.FORBIDDEN, message: 'Akses ditolak' });
+    if (
+      !member ||
+      member.groupId !== groupId ||
+      member.status !== MemberStatus.ACTIVE
+    ) {
+      throw new ForbiddenException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'Akses ditolak',
+      });
     }
 
     const isHost = group.hostId === requestorId;
     const isSelf = member.userId === requestorId;
 
     if (!isHost && !isSelf) {
-      throw new ForbiddenException({ code: ErrorCode.FORBIDDEN, message: 'Akses ditolak' });
+      throw new ForbiddenException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'Akses ditolak',
+      });
     }
 
     const updateData: Partial<GroupMemberEntity> = {};
@@ -261,8 +295,10 @@ export class MembersService {
 
     // Only HOST can update shares
     if (isHost) {
-      if (dto.shareAmount !== undefined) updateData.shareAmount = String(dto.shareAmount);
-      if (dto.sharePercentage !== undefined) updateData.sharePercentage = String(dto.sharePercentage);
+      if (dto.shareAmount !== undefined)
+        updateData.shareAmount = String(dto.shareAmount);
+      if (dto.sharePercentage !== undefined)
+        updateData.sharePercentage = String(dto.sharePercentage);
     }
 
     return this.memberRepo.update(memberId, updateData);
@@ -302,7 +338,8 @@ export class MembersService {
     await this.memberRepo.update(memberId, { status: MemberStatus.REMOVED });
     await this.memberRepo.softDelete(memberId);
 
-    if (member.userId) await this.cacheService.del(`cache:user:${member.userId}:groups`);
+    if (member.userId)
+      await this.cacheService.del(`cache:user:${member.userId}:groups`);
 
     // Recalculate EQUAL shares after removal
     if (group.splitMethod === SplitMethod.EQUAL) {
@@ -340,7 +377,11 @@ export class MembersService {
       const records = await this.recordRepo.findByPeriodId(period.id);
       for (const rec of records) {
         const newAmount = updatedShares.get(rec.memberId);
-        if (newAmount && rec.amountDue !== newAmount && rec.status === PaymentStatus.PENDING) {
+        if (
+          newAmount &&
+          rec.amountDue !== newAmount &&
+          rec.status === PaymentStatus.PENDING
+        ) {
           await this.recordRepo.update(rec.id, { amountDue: newAmount });
         }
       }

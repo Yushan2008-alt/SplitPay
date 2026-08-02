@@ -56,11 +56,16 @@ export class NodemailerProvider {
         html,
       });
 
-      this.logger.log(`Email sent successfully to ${this.maskEmail(to)}: ${info.messageId}`);
+      this.logger.log(
+        `Email sent successfully to ${this.maskEmail(to)}: ${info.messageId}`,
+      );
       return { success: true, messageId: info.messageId };
     } catch (err) {
       const errorMessage = (err as Error).message;
-      this.logger.error(`Email send failed for ${this.maskEmail(to)}: ${errorMessage}`, err);
+      this.logger.error(
+        `Email send failed for ${this.maskEmail(to)}: ${errorMessage}`,
+        err,
+      );
       return { success: false, error: errorMessage };
     }
   }

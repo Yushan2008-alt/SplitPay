@@ -11,7 +11,11 @@ export class CacheService {
     try {
       const raw = await this.redis.get(key);
       if (raw === null) return null;
-      try { return JSON.parse(raw) as T; } catch { return raw as unknown as T; }
+      try {
+        return JSON.parse(raw) as T;
+      } catch {
+        return raw as unknown as T;
+      }
     } catch (err) {
       this.logger.warn(`Cache get(${key}) failed: ${(err as Error).message}`);
       return null;
@@ -41,12 +45,20 @@ export class CacheService {
     try {
       let cursor = '0';
       do {
-        const [nextCursor, keys] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
+        const [nextCursor, keys] = await this.redis.scan(
+          cursor,
+          'MATCH',
+          pattern,
+          'COUNT',
+          100,
+        );
         cursor = nextCursor;
         if (keys.length > 0) await this.redis.del(...keys);
       } while (cursor !== '0');
     } catch (err) {
-      this.logger.warn(`Cache delPattern(${pattern}) failed: ${(err as Error).message}`);
+      this.logger.warn(
+        `Cache delPattern(${pattern}) failed: ${(err as Error).message}`,
+      );
     }
   }
 

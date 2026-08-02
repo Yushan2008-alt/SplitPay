@@ -23,7 +23,9 @@ export class MailService {
         auth: { user, pass },
       });
     } else {
-      this.logger.log('[DEV] SMTP credentials not configured — OTP emails will be logged only');
+      this.logger.log(
+        '[DEV] SMTP credentials not configured — OTP emails will be logged only',
+      );
     }
   }
 

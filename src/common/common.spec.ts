@@ -197,7 +197,7 @@ describe('HttpExceptionFilter', () => {
       }),
       host,
     );
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+
     const call: Record<string, unknown> = json.mock.calls[0][0];
     expect((call.error as Record<string, unknown>).code).toBe(
       ErrorCode.INVALID_OTP,
@@ -213,7 +213,7 @@ describe('HttpExceptionFilter', () => {
       new BadRequestException({ code: 'X', message: 'bad', details: 'secret' }),
       host,
     );
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+
     const call: Record<string, unknown> = json.mock.calls[0][0];
     expect((call.error as Record<string, unknown>).details).toBeUndefined();
     process.env.NODE_ENV = original;

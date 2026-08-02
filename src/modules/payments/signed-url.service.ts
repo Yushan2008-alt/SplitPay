@@ -4,7 +4,7 @@ import { generateSignedToken } from '../../common/utils/crypto.util.js';
 
 /**
  * SignedUrlService
- * 
+ *
  * Helper untuk generate signed URLs untuk payment confirmation.
  * Digunakan oleh notification service saat mengirim email reminder.
  */
@@ -24,10 +24,10 @@ export class SignedUrlService {
 
   /**
    * Generate signed URL untuk payment confirmation.
-   * 
+   *
    * @param recordId - Payment record ID
    * @returns Full URL yang bisa diklik di email
-   * 
+   *
    * @example
    * const url = signedUrlService.generatePaymentConfirmUrl('record-123')
    * // Returns: http://api.splitpay.id/api/v1/payments/confirm?token=eyJ...

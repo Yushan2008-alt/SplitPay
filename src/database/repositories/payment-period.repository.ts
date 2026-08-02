@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, In, LessThan, Repository } from 'typeorm';
+import { Between, In, Repository } from 'typeorm';
 import { PaymentPeriodEntity } from '../entities/payment-period.entity.js';
 import { PeriodStatus } from '../entities/enums.js';
 import { BaseRepository } from './base.repository.js';

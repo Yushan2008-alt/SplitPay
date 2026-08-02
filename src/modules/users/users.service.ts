@@ -1,13 +1,11 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { UserEntity } from '../../database/entities/index.js';
 import { UserRepository } from '../../database/repositories/index.js';
 import { ErrorCode } from '../../common/constants/error-codes.js';
 
 @Injectable()
 export class UsersService {
-  constructor(
-    private readonly userRepo: UserRepository,
-  ) {}
+  constructor(private readonly userRepo: UserRepository) {}
 
   async findById(id: string): Promise<UserEntity | null> {
     return this.userRepo.findById(id);
@@ -17,7 +15,11 @@ export class UsersService {
     return this.userRepo.findByEmail(email);
   }
 
-  async create(email: string, name: string, phone?: string): Promise<UserEntity> {
+  async create(
+    email: string,
+    name: string,
+    phone?: string,
+  ): Promise<UserEntity> {
     const existing = await this.findByEmail(email);
     if (existing) {
       throw new ConflictException({

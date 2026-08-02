@@ -25,7 +25,9 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
   async validate(payload: JwtPayload): Promise<JwtPayload> {
     try {
-      const blacklisted = await this.redisService.get(`blacklist:jti:${payload.jti}`);
+      const blacklisted = await this.redisService.get(
+        `blacklist:jti:${payload.jti}`,
+      );
       if (blacklisted) {
         // ponytail: don't distinguish revoked vs expired — same message prevents enumeration
         throw new UnauthorizedException({
@@ -38,7 +40,9 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       /* ponytail: Redis fail-open — when Redis is down we skip blacklist
          check to avoid full auth outage. Upgrade path: add a circuit-breaker
          or a local deny-list for recently-revoked tokens. */
-      this.logger.warn(`Redis unreachable, skipping blacklist check: ${(err as Error).message}`);
+      this.logger.warn(
+        `Redis unreachable, skipping blacklist check: ${(err as Error).message}`,
+      );
     }
 
     const user = await this.userRepo.findById(payload.sub);

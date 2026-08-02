@@ -15,11 +15,7 @@ export interface PaymentLinkResult {
   expiresAt: string;
 }
 
-export type NormalizedGatewayStatus =
-  | 'PAID'
-  | 'FAILED'
-  | 'EXPIRED'
-  | 'PENDING';
+export type NormalizedGatewayStatus = 'PAID' | 'FAILED' | 'EXPIRED' | 'PENDING';
 
 export interface NormalizedWebhookEvent {
   gatewayReferenceId: string;

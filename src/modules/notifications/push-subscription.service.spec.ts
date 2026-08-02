@@ -52,7 +52,9 @@ describe('PushSubscriptionService', () => {
 
       const result = await service.subscribe('user-123', subscribeDto);
 
-      expect(repository.findByEndpoint).toHaveBeenCalledWith(subscribeDto.endpoint);
+      expect(repository.findByEndpoint).toHaveBeenCalledWith(
+        subscribeDto.endpoint,
+      );
       expect(repository.createEntity).toHaveBeenCalledWith({
         userId: 'user-123',
         endpoint: subscribeDto.endpoint,
@@ -65,7 +67,10 @@ describe('PushSubscriptionService', () => {
 
     it('should update existing subscription (upsert)', async () => {
       repository.findByEndpoint.mockResolvedValue(mockSubscription as any);
-      repository.update.mockResolvedValue({ ...mockSubscription, p256dh: 'new-key' } as any);
+      repository.update.mockResolvedValue({
+        ...mockSubscription,
+        p256dh: 'new-key',
+      } as any);
 
       const result = await service.subscribe('user-123', {
         ...subscribeDto,
@@ -85,7 +90,10 @@ describe('PushSubscriptionService', () => {
     it('should handle upsert by endpoint (browser may rotate keys)', async () => {
       const existingWithOldKeys = { ...mockSubscription, p256dh: 'old-key' };
       repository.findByEndpoint.mockResolvedValue(existingWithOldKeys as any);
-      repository.update.mockResolvedValue({ ...mockSubscription, p256dh: 'rotated-key' } as any);
+      repository.update.mockResolvedValue({
+        ...mockSubscription,
+        p256dh: 'rotated-key',
+      } as any);
 
       await service.subscribe('user-123', {
         ...subscribeDto,

@@ -62,7 +62,9 @@ export class AuthService {
     const user = await this.usersService.findByEmail(email);
     if (!user) {
       // ponytail: don't leak whether email exists — always return same message
-      this.logger.warn(`OTP requested for unknown email: ${this.maskEmail(email)}`);
+      this.logger.warn(
+        `OTP requested for unknown email: ${this.maskEmail(email)}`,
+      );
       return { message: 'Jika email terdaftar, OTP telah dikirim.' };
     }
 
@@ -76,12 +78,14 @@ export class AuthService {
     };
   }
 
-  async verifyOtp(dto: { email: string; otp: string }, ip?: string) {
+  async verifyOtp(dto: { email: string; otp: string }) {
     const email = dto.email.toLowerCase().trim();
     const user = await this.usersService.findByEmail(email);
     if (!user) {
       // ponytail: don't leak whether email exists — return generic OTP error
-      this.logger.warn(`OTP verification failed — unknown email: ${this.maskEmail(email)}`);
+      this.logger.warn(
+        `OTP verification failed — unknown email: ${this.maskEmail(email)}`,
+      );
       throw new BadRequestException({
         code: ErrorCode.INVALID_OTP,
         message: 'OTP tidak valid',
@@ -92,7 +96,9 @@ export class AuthService {
 
     if (!otpEntity) {
       // ponytail: don't leak whether OTP expired vs never existed
-      this.logger.warn(`OTP verification failed — no valid code for ${this.maskEmail(email)}`);
+      this.logger.warn(
+        `OTP verification failed — no valid code for ${this.maskEmail(email)}`,
+      );
       throw new BadRequestException({
         code: ErrorCode.INVALID_OTP,
         message: 'OTP tidak valid',
@@ -132,11 +138,7 @@ export class AuthService {
     return tokens;
   }
 
-  async refreshToken(
-    oldRefreshToken: string,
-    payload: JwtPayload,
-    ip?: string,
-  ) {
+  async refreshToken(oldRefreshToken: string, payload: JwtPayload) {
     const blacklistKey = `blacklist:jti:${payload.jti}`;
     const expiresIn = payload.exp
       ? Math.max(1, Math.floor(payload.exp - Date.now() / 1000))
@@ -158,7 +160,7 @@ export class AuthService {
     return this.generateTokens(user);
   }
 
-  async logout(refreshToken: string, payload: JwtPayload, ip?: string) {
+  async logout(refreshToken: string, payload: JwtPayload) {
     const expiresIn = payload.exp
       ? Math.max(1, Math.floor(payload.exp - Date.now() / 1000))
       : 0;
@@ -204,7 +206,7 @@ export class AuthService {
         {
           secret: this.config.get<string>('jwt.accessSecret'),
           // ponytail: @nestjs/jwt v11 uses StringValue branded type — plain `string` won't compile
-expiresIn: (this.config.get<string>('jwt.accessExpiresIn') ??
+          expiresIn: (this.config.get<string>('jwt.accessExpiresIn') ??
             '15m') as any,
         },
       ),
@@ -213,7 +215,7 @@ expiresIn: (this.config.get<string>('jwt.accessExpiresIn') ??
         {
           secret: this.config.get<string>('jwt.refreshSecret'),
           // ponytail: @nestjs/jwt v11 uses StringValue branded type — plain `string` won't compile
-expiresIn: (this.config.get<string>('jwt.refreshExpiresIn') ??
+          expiresIn: (this.config.get<string>('jwt.refreshExpiresIn') ??
             '7d') as any,
         },
       ),

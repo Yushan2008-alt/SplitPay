@@ -1,6 +1,12 @@
 // src/modules/auth/dto/verify-otp.dto.ts
 import { Transform } from 'class-transformer';
-import { IsEmail, IsNotEmpty, IsString, Length, Matches } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  Length,
+  Matches,
+} from 'class-validator';
 
 export class VerifyOtpDto {
   @IsEmail({}, { message: 'Email tidak valid' })

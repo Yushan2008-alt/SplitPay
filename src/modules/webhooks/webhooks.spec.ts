@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { GatewayProvider, PaymentStatus } from '../../database/entities/index.js';
-import { PaymentRecordEntity } from '../../database/entities/payment-record.entity.js';
+import { GatewayProvider } from '../../database/entities/index.js';
 import { PaymentWebhookLogEntity } from '../../database/entities/payment-webhook-log.entity.js';
 import { PaymentWebhookLogRepository } from '../../database/repositories/payment-webhook-log.repository.js';
 import { GroupMemberRepository } from '../../database/repositories/group-member.repository.js';
@@ -10,7 +9,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { PaymentGatewayFactory } from '../payment-gateway/payment-gateway.factory.js';
 import { WebhooksService } from './webhooks.service.js';
 import { WebhooksController } from './webhooks.controller.js';
-import type { PaymentGatewayService, NormalizedWebhookEvent } from '../payment-gateway/payment-gateway.interface.js';
+import type { PaymentGatewayService } from '../payment-gateway/payment-gateway.interface.js';
 
 const mockGateway: PaymentGatewayService = {
   provider: GatewayProvider.MIDTRANS,
@@ -31,33 +30,7 @@ const mockWebhookLog: Partial<PaymentWebhookLogEntity> = {
 
 describe('WebhooksService', () => {
   let service: WebhooksService;
-  let dataSource: jest.Mocked<DataSource>;
   let webhookLogRepo: jest.Mocked<PaymentWebhookLogRepository>;
-  let gatewayFactory: jest.Mocked<PaymentGatewayFactory>;
-  let groupRepo: jest.Mocked<GroupRepository>;
-  let memberRepo: jest.Mocked<GroupMemberRepository>;
-
-  const mockRecord = {
-    id: 'rec-123',
-    memberId: 'member-123',
-    periodId: 'period-123',
-    amountDue: '10000',
-    amountPaid: null,
-    status: PaymentStatus.AWAITING_GATEWAY,
-    gatewayReferenceId: 'ref-123',
-    gatewayTransactionId: null,
-    paidAt: null,
-    confirmedBy: null,
-    version: 1,
-  } as PaymentRecordEntity;
-
-  const mockNormalizedEvent: NormalizedWebhookEvent = {
-    gatewayReferenceId: 'ref-123',
-    gatewayTransactionId: 'txn-abc',
-    status: 'PAID',
-    amount: 10000,
-    rawPayload: { transaction_status: 'settlement' },
-  };
 
   beforeEach(async () => {
     const mockDataSource = {
@@ -98,16 +71,15 @@ describe('WebhooksService', () => {
         { provide: GroupRepository, useValue: mockGroupRepo },
         { provide: GroupMemberRepository, useValue: mockMemberRepo },
         { provide: NotificationsService, useValue: mockNotificationsService },
-        { provide: 'PaymentRecordEntityRepository', useValue: mockPaymentRecordRepo },
+        {
+          provide: 'PaymentRecordEntityRepository',
+          useValue: mockPaymentRecordRepo,
+        },
       ],
     }).compile();
 
     service = module.get(WebhooksService);
-    dataSource = module.get(DataSource);
     webhookLogRepo = module.get(PaymentWebhookLogRepository);
-    gatewayFactory = module.get(PaymentGatewayFactory);
-    groupRepo = module.get(GroupRepository);
-    memberRepo = module.get(GroupMemberRepository);
   });
 
   describe('logIncomingWebhook', () => {
@@ -163,7 +135,11 @@ describe('WebhooksController', () => {
     mockGateway.verifyWebhookSignature = jest.fn().mockReturnValue(true);
     const result = await controller.handleMidtrans(
       { 'x-midtrans-signature': 'valid' },
-      { order_id: 'rec-123', transaction_status: 'settlement', gross_amount: '10000' },
+      {
+        order_id: 'rec-123',
+        transaction_status: 'settlement',
+        gross_amount: '10000',
+      },
     );
 
     expect(result).toEqual({ received: true });

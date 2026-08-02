@@ -84,12 +84,14 @@ describe('PaymentGatewayService', () => {
 
     describe('parseWebhookPayload', () => {
       it('should parse settlement as PAID', () => {
-        const result = midtrans.parseWebhookPayload(JSON.stringify({
-          transaction_status: 'settlement',
-          order_id: 'rec-123',
-          gross_amount: '10000',
-          transaction_id: 'txn-abc',
-        }));
+        const result = midtrans.parseWebhookPayload(
+          JSON.stringify({
+            transaction_status: 'settlement',
+            order_id: 'rec-123',
+            gross_amount: '10000',
+            transaction_id: 'txn-abc',
+          }),
+        );
         expect(result.status).toBe('PAID');
         expect(result.gatewayReferenceId).toBe('rec-123');
         expect(result.gatewayTransactionId).toBe('txn-abc');
@@ -97,44 +99,52 @@ describe('PaymentGatewayService', () => {
       });
 
       it('should parse capture+accept as PAID', () => {
-        const result = midtrans.parseWebhookPayload(JSON.stringify({
-          transaction_status: 'capture',
-          fraud_status: 'accept',
-          order_id: 'rec-123',
-          gross_amount: '50000',
-          transaction_id: 'txn-def',
-        }));
+        const result = midtrans.parseWebhookPayload(
+          JSON.stringify({
+            transaction_status: 'capture',
+            fraud_status: 'accept',
+            order_id: 'rec-123',
+            gross_amount: '50000',
+            transaction_id: 'txn-def',
+          }),
+        );
         expect(result.status).toBe('PAID');
       });
 
       it('should parse capture+challenge as PENDING', () => {
-        const result = midtrans.parseWebhookPayload(JSON.stringify({
-          transaction_status: 'capture',
-          fraud_status: 'challenge',
-          order_id: 'rec-123',
-          gross_amount: '50000',
-          transaction_id: 'txn-ghi',
-        }));
+        const result = midtrans.parseWebhookPayload(
+          JSON.stringify({
+            transaction_status: 'capture',
+            fraud_status: 'challenge',
+            order_id: 'rec-123',
+            gross_amount: '50000',
+            transaction_id: 'txn-ghi',
+          }),
+        );
         expect(result.status).toBe('PENDING');
       });
 
       it('should parse expire as EXPIRED', () => {
-        const result = midtrans.parseWebhookPayload(JSON.stringify({
-          transaction_status: 'expire',
-          order_id: 'rec-123',
-          gross_amount: '10000',
-          transaction_id: 'txn-jkl',
-        }));
+        const result = midtrans.parseWebhookPayload(
+          JSON.stringify({
+            transaction_status: 'expire',
+            order_id: 'rec-123',
+            gross_amount: '10000',
+            transaction_id: 'txn-jkl',
+          }),
+        );
         expect(result.status).toBe('EXPIRED');
       });
 
       it('should parse deny/cancel/failure as FAILED', () => {
         for (const status of ['deny', 'cancel', 'failure']) {
-          const result = midtrans.parseWebhookPayload(JSON.stringify({
-            transaction_status: status,
-            order_id: 'rec-123',
-            gross_amount: '10000',
-          }));
+          const result = midtrans.parseWebhookPayload(
+            JSON.stringify({
+              transaction_status: status,
+              order_id: 'rec-123',
+              gross_amount: '10000',
+            }),
+          );
           expect(result.status).toBe('FAILED');
         }
       });
@@ -173,12 +183,14 @@ describe('PaymentGatewayService', () => {
 
     describe('parseWebhookPayload', () => {
       it('should parse PAID status', () => {
-        const result = xendit.parseWebhookPayload(JSON.stringify({
-          status: 'PAID',
-          external_id: 'rec-123',
-          id: 'txn-abc',
-          amount: 25000,
-        }));
+        const result = xendit.parseWebhookPayload(
+          JSON.stringify({
+            status: 'PAID',
+            external_id: 'rec-123',
+            id: 'txn-abc',
+            amount: 25000,
+          }),
+        );
         expect(result.status).toBe('PAID');
         expect(result.gatewayReferenceId).toBe('rec-123');
         expect(result.gatewayTransactionId).toBe('txn-abc');
@@ -186,42 +198,50 @@ describe('PaymentGatewayService', () => {
       });
 
       it('should parse SETTLED as PAID', () => {
-        const result = xendit.parseWebhookPayload(JSON.stringify({
-          status: 'SETTLED',
-          external_id: 'rec-123',
-          id: 'txn-def',
-          amount: 25000,
-        }));
+        const result = xendit.parseWebhookPayload(
+          JSON.stringify({
+            status: 'SETTLED',
+            external_id: 'rec-123',
+            id: 'txn-def',
+            amount: 25000,
+          }),
+        );
         expect(result.status).toBe('PAID');
       });
 
       it('should parse EXPIRED status', () => {
-        const result = xendit.parseWebhookPayload(JSON.stringify({
-          status: 'EXPIRED',
-          external_id: 'rec-123',
-          id: 'txn-ghi',
-          amount: 25000,
-        }));
+        const result = xendit.parseWebhookPayload(
+          JSON.stringify({
+            status: 'EXPIRED',
+            external_id: 'rec-123',
+            id: 'txn-ghi',
+            amount: 25000,
+          }),
+        );
         expect(result.status).toBe('EXPIRED');
       });
 
       it('should parse FAILED status', () => {
-        const result = xendit.parseWebhookPayload(JSON.stringify({
-          status: 'FAILED',
-          external_id: 'rec-123',
-          id: 'txn-jkl',
-          amount: 25000,
-        }));
+        const result = xendit.parseWebhookPayload(
+          JSON.stringify({
+            status: 'FAILED',
+            external_id: 'rec-123',
+            id: 'txn-jkl',
+            amount: 25000,
+          }),
+        );
         expect(result.status).toBe('FAILED');
       });
 
       it('should default to PENDING for unknown status', () => {
-        const result = xendit.parseWebhookPayload(JSON.stringify({
-          status: 'PENDING',
-          external_id: 'rec-123',
-          id: 'txn-mno',
-          amount: 25000,
-        }));
+        const result = xendit.parseWebhookPayload(
+          JSON.stringify({
+            status: 'PENDING',
+            external_id: 'rec-123',
+            id: 'txn-mno',
+            amount: 25000,
+          }),
+        );
         expect(result.status).toBe('PENDING');
       });
     });
@@ -234,12 +254,16 @@ describe('PaymentGatewayService', () => {
     });
 
     it('should return Midtrans when group paymentProvider is MIDTRANS', () => {
-      const gateway = factory.getGateway({ paymentProvider: GatewayProvider.MIDTRANS } as any);
+      const gateway = factory.getGateway({
+        paymentProvider: GatewayProvider.MIDTRANS,
+      });
       expect(gateway.provider).toBe(GatewayProvider.MIDTRANS);
     });
 
     it('should return Xendit when group paymentProvider is XENDIT', () => {
-      const gateway = factory.getGateway({ paymentProvider: GatewayProvider.XENDIT } as any);
+      const gateway = factory.getGateway({
+        paymentProvider: GatewayProvider.XENDIT,
+      });
       expect(gateway.provider).toBe(GatewayProvider.XENDIT);
     });
   });

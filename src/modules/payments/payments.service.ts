@@ -43,7 +43,10 @@ export class PaymentsService {
   private readonly signedUrlSecret: string;
 
   // ponytail: centralized transition rules so every caller enforces the same state machine.
-  private readonly transitionMap: Record<PaymentStatus, readonly PaymentStatus[]> = {
+  private readonly transitionMap: Record<
+    PaymentStatus,
+    readonly PaymentStatus[]
+  > = {
     [PaymentStatus.PENDING]: [
       PaymentStatus.AWAITING_GATEWAY,
       PaymentStatus.PENDING_HOST_REVIEW,
@@ -129,7 +132,8 @@ export class PaymentsService {
     } catch {
       throw new BadRequestException({
         code: ErrorCode.VALIDATION_ERROR,
-        message: 'Payment gateway tidak dapat diakses. Periksa konfigurasi API key.',
+        message:
+          'Payment gateway tidak dapat diakses. Periksa konfigurasi API key.',
       });
     }
 
@@ -160,7 +164,7 @@ export class PaymentsService {
       });
     }
 
-    const recordId = payload.recordId as string;
+    const recordId = payload.recordId;
     const usedKey = `confirm:used:${recordId}`;
     const isUsed = await this.redisService.get(usedKey);
     if (isUsed) {
@@ -193,7 +197,9 @@ export class PaymentsService {
     });
 
     await this.redisService.set(usedKey, 'true', 7 * 24 * 60 * 60);
-    this.logger.log(`Payment ${record.id} confirmed via signed URL → PENDING_HOST_REVIEW`);
+    this.logger.log(
+      `Payment ${record.id} confirmed via signed URL → PENDING_HOST_REVIEW`,
+    );
     return updated;
   }
 
@@ -254,9 +260,13 @@ export class PaymentsService {
     const updated = await this.recordRepo.update(record.id, {
       status: target,
       confirmedBy: PaymentConfirmationSource.HOST_MANUAL,
-      paymentNote: dto?.reason ? 'Waived: ' + dto.reason : 'Waived manually by host',
+      paymentNote: dto?.reason
+        ? 'Waived: ' + dto.reason
+        : 'Waived manually by host',
     });
-    this.logger.log(`Host ${hostUserId} waived payment ${record.id} → ${target}`);
+    this.logger.log(
+      `Host ${hostUserId} waived payment ${record.id} → ${target}`,
+    );
     return updated;
   }
 
@@ -279,7 +289,10 @@ export class PaymentsService {
       });
     }
 
-    const record = await this.recordRepo.findByPeriodAndMember(periodId, memberId);
+    const record = await this.recordRepo.findByPeriodAndMember(
+      periodId,
+      memberId,
+    );
     if (!record) {
       throw new NotFoundException({
         code: ErrorCode.PAYMENT_RECORD_NOT_FOUND,
@@ -332,7 +345,9 @@ export class PaymentsService {
           : record.confirmedBy,
     });
 
-    this.logger.log(`Host ${hostUserId} reviewed payment ${record.id}: ${action} → ${target}`);
+    this.logger.log(
+      `Host ${hostUserId} reviewed payment ${record.id}: ${action} → ${target}`,
+    );
     if (action === 'approve') {
       await this.billingService.updateCycleStatus(record.periodId);
     }
@@ -351,7 +366,11 @@ export class PaymentsService {
     const memberIds = activeMemberships.map((member) => member.id);
     const records = await Promise.all(
       memberIds.map((memberId) =>
-        this.recordRepo.findHistoryByMemberAndFilters(memberId, status, groupId),
+        this.recordRepo.findHistoryByMemberAndFilters(
+          memberId,
+          status,
+          groupId,
+        ),
       ),
     );
     return records.flat();
@@ -362,7 +381,11 @@ export class PaymentsService {
     periodId: string,
     hostUserId: string,
   ): Promise<{ sent: number }> {
-    const { period, records, myRole } = await this.getPeriodDetail(groupId, periodId, hostUserId);
+    const { period, records, myRole } = await this.getPeriodDetail(
+      groupId,
+      periodId,
+      hostUserId,
+    );
 
     if (myRole !== MemberRole.HOST) {
       throw new ForbiddenException({
@@ -388,11 +411,15 @@ export class PaymentsService {
     const hostName = group.host?.name || 'Host';
     const now = new Date();
     const dueDate = new Date(period.dueDate);
-    const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const daysUntilDue = Math.ceil(
+      (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+    );
 
     // ponytail: EXPIRED = record lewat grace period (frontend menyebutnya "overdue")
     const pendingRecords = records.filter(
-      (r) => r.status === PaymentStatus.PENDING || r.status === PaymentStatus.EXPIRED,
+      (r) =>
+        r.status === PaymentStatus.PENDING ||
+        r.status === PaymentStatus.EXPIRED,
     );
 
     let sent = 0;
@@ -439,7 +466,10 @@ export class PaymentsService {
     await this.assertGroupMembership(groupId, userId);
     const periods = await this.periodRepo.findByGroupId(groupId);
 
-    const membership = await this.memberRepo.findByGroupAndUser(groupId, userId);
+    const membership = await this.memberRepo.findByGroupAndUser(
+      groupId,
+      userId,
+    );
     if (!membership) return periods.map((p) => ({ period: p, myRecord: null }));
 
     const allRecords = await this.recordRepo.findByMemberId(membership.id);
@@ -473,9 +503,15 @@ export class PaymentsService {
       return { period, records, myRole };
     }
 
-    const membership = await this.memberRepo.findByGroupAndUser(groupId, userId);
+    const membership = await this.memberRepo.findByGroupAndUser(
+      groupId,
+      userId,
+    );
     if (!membership) return { period, records: [], myRole };
-    const myRecord = await this.recordRepo.findByPeriodAndMember(periodId, membership.id);
+    const myRecord = await this.recordRepo.findByPeriodAndMember(
+      periodId,
+      membership.id,
+    );
     return { period, records: myRecord ? [myRecord] : [], myRole };
   }
 
@@ -524,11 +560,11 @@ export class PaymentsService {
     return group;
   }
 
-  private async assertCanAccess(
+  private assertCanAccess(
     group: GroupEntity,
     member: { userId: string | null },
     requesterId: string,
-  ): Promise<void> {
+  ): void {
     if (group.hostId === requesterId || member.userId === requesterId) return;
     throw new ForbiddenException({
       code: ErrorCode.FORBIDDEN,

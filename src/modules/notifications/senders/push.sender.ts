@@ -8,7 +8,10 @@ import {
   NotificationStatus,
   NotificationType,
 } from '../../../database/entities/index.js';
-import { VAPIDProvider, type PushPayload } from '../providers/vapid.provider.js';
+import {
+  VAPIDProvider,
+  type PushPayload,
+} from '../providers/vapid.provider.js';
 import type {
   PaymentReminderJob,
   PaymentConfirmedJob,
@@ -155,7 +158,15 @@ export class PushSender {
   // ─── PAYMENT CONFIRMED ────────────────────────────────────────────────────
 
   async handlePaymentConfirmed(data: PaymentConfirmedJob): Promise<void> {
-    const { recordId, memberId, periodId, memberName, serviceName, amountPaid, groupId } = data;
+    const {
+      recordId,
+      memberId,
+      periodId,
+      memberName,
+      serviceName,
+      amountPaid,
+      groupId,
+    } = data;
 
     const group = await this.pushSubRepo.manager
       .createQueryBuilder('GroupEntity', 'g')
@@ -182,14 +193,21 @@ export class PushSender {
       body: `${memberName} telah membayar Rp ${parseFloat(amountPaid).toLocaleString('id-ID')}`,
       icon: '/icon-192.png',
       badge: '/badge-72.png',
-      data: { url: `/payments/${recordId}`, type: 'payment_confirmed', recordId },
+      data: {
+        url: `/payments/${recordId}`,
+        type: 'payment_confirmed',
+        recordId,
+      },
       actions: [{ action: 'view', title: 'Lihat Detail' }],
     };
 
     const results = await Promise.allSettled(
       subscriptions.map((sub) =>
         this.vapidProvider.sendPush(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          {
+            endpoint: sub.endpoint,
+            keys: { p256dh: sub.p256dh, auth: sub.auth },
+          },
           payload,
         ),
       ),
@@ -201,32 +219,59 @@ export class PushSender {
 
     results.forEach((result, index) => {
       if (result.status === 'fulfilled') {
-        if (result.value.success) { successCount++; }
-        else { failureCount++; if (result.value.shouldRemove) { staleSubscriptions.push(subscriptions[index].id); } }
-      } else { failureCount++; }
+        if (result.value.success) {
+          successCount++;
+        } else {
+          failureCount++;
+          if (result.value.shouldRemove) {
+            staleSubscriptions.push(subscriptions[index].id);
+          }
+        }
+      } else {
+        failureCount++;
+      }
     });
 
     if (staleSubscriptions.length > 0) {
       await this.pushSubRepo.delete(staleSubscriptions);
-      this.logger.log(`Removed ${staleSubscriptions.length} stale push subscriptions`);
+      this.logger.log(
+        `Removed ${staleSubscriptions.length} stale push subscriptions`,
+      );
     }
 
-    this.logger.log(`Push confirmed: ${successCount} success, ${failureCount} failed`);
+    this.logger.log(
+      `Push confirmed: ${successCount} success, ${failureCount} failed`,
+    );
 
     await this.logNotification({
-      memberId, periodId,
+      memberId,
+      periodId,
       type: NotificationType.PAYMENT_CONFIRMED,
       channel: NotificationChannel.PUSH,
-      status: successCount > 0 ? NotificationStatus.SENT : NotificationStatus.FAILED,
+      status:
+        successCount > 0 ? NotificationStatus.SENT : NotificationStatus.FAILED,
       sentAt: successCount > 0 ? new Date() : null,
-      metadata: { recordId, successCount, failureCount, staleRemoved: staleSubscriptions.length },
+      metadata: {
+        recordId,
+        successCount,
+        failureCount,
+        staleRemoved: staleSubscriptions.length,
+      },
     });
   }
 
   // ─── OVERDUE ALERT ────────────────────────────────────────────────────────
 
   async handleOverdueAlert(data: OverdueAlertJob): Promise<void> {
-    const { recordId, memberId, periodId, memberName, serviceName, amountDue, daysOverdue } = data;
+    const {
+      recordId,
+      memberId,
+      periodId,
+      memberName,
+      serviceName,
+      amountDue,
+      daysOverdue,
+    } = data;
 
     const member = await this.pushSubRepo.manager
       .createQueryBuilder('GroupMemberEntity', 'm')
@@ -235,7 +280,9 @@ export class PushSender {
       .getOne();
 
     if (!member || !member.user) {
-      this.logger.warn(`Member ${memberId} has no linked user, skipping push overdue`);
+      this.logger.warn(
+        `Member ${memberId} has no linked user, skipping push overdue`,
+      );
       return;
     }
 
@@ -263,7 +310,10 @@ export class PushSender {
     const results = await Promise.allSettled(
       subscriptions.map((sub) =>
         this.vapidProvider.sendPush(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          {
+            endpoint: sub.endpoint,
+            keys: { p256dh: sub.p256dh, auth: sub.auth },
+          },
           payload,
         ),
       ),
@@ -275,33 +325,51 @@ export class PushSender {
 
     results.forEach((result, index) => {
       if (result.status === 'fulfilled') {
-        if (result.value.success) { successCount++; }
-        else { failureCount++; if (result.value.shouldRemove) { staleSubscriptions.push(subscriptions[index].id); } }
-      } else { failureCount++; }
+        if (result.value.success) {
+          successCount++;
+        } else {
+          failureCount++;
+          if (result.value.shouldRemove) {
+            staleSubscriptions.push(subscriptions[index].id);
+          }
+        }
+      } else {
+        failureCount++;
+      }
     });
 
     if (staleSubscriptions.length > 0) {
       await this.pushSubRepo.delete(staleSubscriptions);
-      this.logger.log(`Removed ${staleSubscriptions.length} stale push subscriptions`);
+      this.logger.log(
+        `Removed ${staleSubscriptions.length} stale push subscriptions`,
+      );
     }
 
-    this.logger.log(`Push overdue: ${successCount} success, ${failureCount} failed`);
+    this.logger.log(
+      `Push overdue: ${successCount} success, ${failureCount} failed`,
+    );
 
     await this.logNotification({
-      memberId, periodId,
+      memberId,
+      periodId,
       type: NotificationType.OVERDUE_ALERT,
       channel: NotificationChannel.PUSH,
-      status: successCount > 0 ? NotificationStatus.SENT : NotificationStatus.FAILED,
+      status:
+        successCount > 0 ? NotificationStatus.SENT : NotificationStatus.FAILED,
       sentAt: successCount > 0 ? new Date() : null,
-      metadata: { recordId, successCount, failureCount, staleRemoved: staleSubscriptions.length, daysOverdue },
+      metadata: {
+        recordId,
+        successCount,
+        failureCount,
+        staleRemoved: staleSubscriptions.length,
+        daysOverdue,
+      },
     });
   }
 
   // ─── HELPERS ──────────────────────────────────────────────────────────────
 
-  private mapJobTypeToNotificationType(
-    daysUntilDue: number,
-  ): NotificationType {
+  private mapJobTypeToNotificationType(daysUntilDue: number): NotificationType {
     if (daysUntilDue === 3) return NotificationType.REMINDER_3D;
     if (daysUntilDue === 1) return NotificationType.REMINDER_1D;
     if (daysUntilDue === 0) return NotificationType.REMINDER_0D;

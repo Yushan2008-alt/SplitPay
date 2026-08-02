@@ -20,7 +20,9 @@ export class PushSubscriptionRepository extends BaseRepository<PushSubscriptionE
     });
   }
 
-  async findByEndpoint(endpoint: string): Promise<PushSubscriptionEntity | null> {
+  async findByEndpoint(
+    endpoint: string,
+  ): Promise<PushSubscriptionEntity | null> {
     return this.repo.findOne({ where: { endpoint } });
   }
 

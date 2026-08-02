@@ -20,7 +20,12 @@ import { MembersService } from './members.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([GroupEntity, GroupMemberEntity, PaymentPeriodEntity, PaymentRecordEntity]),
+    TypeOrmModule.forFeature([
+      GroupEntity,
+      GroupMemberEntity,
+      PaymentPeriodEntity,
+      PaymentRecordEntity,
+    ]),
     UsersModule,
     SplitModule,
   ],

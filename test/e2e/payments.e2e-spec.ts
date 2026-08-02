@@ -23,7 +23,7 @@ describe('Payments E2E', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    
+
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -34,8 +34,9 @@ describe('Payments E2E', () => {
 
     await app.init();
 
-    recordRepo = moduleFixture.get<PaymentRecordRepository>(PaymentRecordRepository);
-
+    recordRepo = moduleFixture.get<PaymentRecordRepository>(
+      PaymentRecordRepository,
+    );
 
     // Setup: Create test users, group, and billing cycle
     // (In real test, use proper auth flow)

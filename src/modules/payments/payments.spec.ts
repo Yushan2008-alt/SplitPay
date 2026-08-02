@@ -38,8 +38,6 @@ describe('PaymentsService', () => {
   let memberRepo: jest.Mocked<GroupMemberRepository>;
   let billingService: jest.Mocked<BillingCycleService>;
   let redisService: jest.Mocked<RedisService>;
-  let userRepo: jest.Mocked<UserRepository>;
-  let notificationsService: jest.Mocked<NotificationsService>;
   let gatewayFactory: jest.Mocked<PaymentGatewayFactory>;
 
   const mockRecord: Partial<PaymentRecordEntity> = {
@@ -153,8 +151,6 @@ describe('PaymentsService', () => {
     memberRepo = module.get(GroupMemberRepository);
     billingService = module.get(BillingCycleService);
     redisService = module.get(RedisService);
-    userRepo = module.get(UserRepository);
-    notificationsService = module.get(NotificationsService);
     gatewayFactory = module.get(PaymentGatewayFactory);
   });
 
@@ -274,7 +270,7 @@ describe('PaymentsService', () => {
       groupRepo.findById.mockResolvedValue(mockGroup as any);
       recordRepo.update.mockResolvedValue(updatedRecord);
 
-      const result = await service.hostMarkPaid('record-123', 'host-123', {
+      await service.hostMarkPaid('record-123', 'host-123', {
         paymentMethod: 'BCA Transfer',
         paymentNote: 'Paid manually',
       });
@@ -361,7 +357,7 @@ describe('PaymentsService', () => {
       groupRepo.findById.mockResolvedValue(mockGroup as any);
       recordRepo.update.mockResolvedValue(failedRecord);
 
-      const result = await service.waivePayment('record-123', 'host-123');
+      await service.waivePayment('record-123', 'host-123');
 
       expect(recordRepo.update).toHaveBeenCalledWith(
         'record-123',
@@ -427,7 +423,7 @@ describe('PaymentsService', () => {
       const hostGroup = { ...mockGroup, hostId: 'host-123' } as GroupEntity;
       const periods = [{ id: 'period-1', groupId: 'group-123' }];
 
-      groupRepo.findById.mockResolvedValue(hostGroup as any);
+      groupRepo.findById.mockResolvedValue(hostGroup);
       memberRepo.findByGroupAndUser.mockResolvedValue(null);
       periodRepo.findByGroupId.mockResolvedValue(periods as any);
 
@@ -464,9 +460,14 @@ describe('PaymentsService', () => {
         ...mockRecord,
         status: PaymentStatus.AWAITING_GATEWAY,
       } as any);
-      gatewayFactory.getGateway = jest.fn().mockReturnValue(mockGatewayInstance);
+      gatewayFactory.getGateway = jest
+        .fn()
+        .mockReturnValue(mockGatewayInstance);
 
-      const result = await service.createGatewayPaymentLink('record-123', 'user-123');
+      const result = await service.createGatewayPaymentLink(
+        'record-123',
+        'user-123',
+      );
       expect(result.checkoutUrl).toBe('https://checkout.url');
       expect(result.provider).toBe(GatewayProvider.MIDTRANS);
       expect(recordRepo.update).toHaveBeenCalledWith(
@@ -480,7 +481,10 @@ describe('PaymentsService', () => {
     });
 
     it('should throw ConflictException for invalid state transition', async () => {
-      const paidRecord = { ...mockRecord, status: PaymentStatus.PAID } as PaymentRecordEntity;
+      const paidRecord = {
+        ...mockRecord,
+        status: PaymentStatus.PAID,
+      } as PaymentRecordEntity;
       const mockGatewayInstance2 = {
         provider: GatewayProvider.MIDTRANS,
         createPaymentLink: jest.fn().mockResolvedValue({
@@ -493,7 +497,9 @@ describe('PaymentsService', () => {
       recordRepo.findById.mockResolvedValue(paidRecord);
       memberRepo.findById.mockResolvedValue(mockMember as any);
       groupRepo.findById.mockResolvedValue(mockGroup as any);
-      gatewayFactory.getGateway = jest.fn().mockReturnValue(mockGatewayInstance2);
+      gatewayFactory.getGateway = jest
+        .fn()
+        .mockReturnValue(mockGatewayInstance2);
 
       await expect(
         service.createGatewayPaymentLink('record-123', 'user-123'),
@@ -521,7 +527,7 @@ describe('PaymentsService', () => {
         status: PaymentStatus.PENDING_HOST_REVIEW,
       } as any);
 
-      const result = await service.confirmManual('period-123', 'member-123', 'user-123');
+      await service.confirmManual('period-123', 'member-123', 'user-123');
       expect(recordRepo.update).toHaveBeenCalledWith(
         'record-123',
         expect.objectContaining({
@@ -532,7 +538,10 @@ describe('PaymentsService', () => {
     });
 
     it('should throw ConflictException for invalid state transition', async () => {
-      const paidRecord = { ...mockRecord, status: PaymentStatus.PAID } as PaymentRecordEntity;
+      const paidRecord = {
+        ...mockRecord,
+        status: PaymentStatus.PAID,
+      } as PaymentRecordEntity;
       memberRepo.findById.mockResolvedValue(mockMember as any);
       recordRepo.findByPeriodAndMember.mockResolvedValue(paidRecord);
 
@@ -561,14 +570,16 @@ describe('PaymentsService', () => {
       recordRepo.update.mockResolvedValue({
         ...pendingReviewRecord,
         status: PaymentStatus.PAID,
-      } as any);
+      });
 
-      const result = await service.reviewPayment('record-123', 'host-123', 'approve');
+      await service.reviewPayment('record-123', 'host-123', 'approve');
       expect(recordRepo.update).toHaveBeenCalledWith(
         'record-123',
         expect.objectContaining({ status: PaymentStatus.PAID }),
       );
-      expect(billingService.updateCycleStatus).toHaveBeenCalledWith('period-123');
+      expect(billingService.updateCycleStatus).toHaveBeenCalledWith(
+        'period-123',
+      );
     });
 
     it('should reject PENDING_HOST_REVIEW back to PENDING', async () => {
@@ -583,9 +594,9 @@ describe('PaymentsService', () => {
       recordRepo.update.mockResolvedValue({
         ...pendingReviewRecord,
         status: PaymentStatus.PENDING,
-      } as any);
+      });
 
-      const result = await service.reviewPayment('record-123', 'host-123', 'reject');
+      await service.reviewPayment('record-123', 'host-123', 'reject');
       expect(recordRepo.update).toHaveBeenCalledWith(
         'record-123',
         expect.objectContaining({ status: PaymentStatus.PENDING }),
@@ -594,7 +605,10 @@ describe('PaymentsService', () => {
     });
 
     it('should throw ConflictException for invalid review transition', async () => {
-      const refundedRecord = { ...mockRecord, status: PaymentStatus.REFUNDED } as PaymentRecordEntity;
+      const refundedRecord = {
+        ...mockRecord,
+        status: PaymentStatus.REFUNDED,
+      } as PaymentRecordEntity;
       recordRepo.findById.mockResolvedValue(refundedRecord);
       memberRepo.findById.mockResolvedValue(mockMember as any);
       groupRepo.findById.mockResolvedValue(mockGroup as any);
@@ -613,7 +627,9 @@ describe('PaymentsService', () => {
       ];
 
       memberRepo.findByUserId.mockResolvedValue([mockMember] as any);
-      recordRepo.findHistoryByMemberAndFilters.mockResolvedValue(records as any);
+      recordRepo.findHistoryByMemberAndFilters.mockResolvedValue(
+        records as any,
+      );
 
       const result = await service.getPaymentHistory('user-123');
       expect(result).toHaveLength(2);
@@ -626,9 +642,13 @@ describe('PaymentsService', () => {
 
     it('should filter by status and groupId', async () => {
       memberRepo.findByUserId.mockResolvedValue([mockMember] as any);
-      recordRepo.findHistoryByMemberAndFilters.mockResolvedValue([] as any);
+      recordRepo.findHistoryByMemberAndFilters.mockResolvedValue([]);
 
-      await service.getPaymentHistory('user-123', PaymentStatus.PENDING, 'group-456');
+      await service.getPaymentHistory(
+        'user-123',
+        PaymentStatus.PENDING,
+        'group-456',
+      );
       expect(recordRepo.findHistoryByMemberAndFilters).toHaveBeenCalledWith(
         'member-123',
         PaymentStatus.PENDING,
@@ -656,7 +676,7 @@ describe('PaymentsService', () => {
         { id: 'rec-2', memberId: 'member-2' },
       ];
 
-      groupRepo.findById.mockResolvedValue(hostGroup as any);
+      groupRepo.findById.mockResolvedValue(hostGroup);
       periodRepo.findById.mockResolvedValue(period as any);
       recordRepo.findByPeriodId.mockResolvedValue(allRecords as any);
 

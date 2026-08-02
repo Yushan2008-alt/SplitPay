@@ -16,7 +16,9 @@ export class MidtransGatewayService implements PaymentGatewayService {
 
   constructor(private readonly config: ConfigService) {}
 
-  async createPaymentLink(input: CreatePaymentLinkInput): Promise<PaymentLinkResult> {
+  async createPaymentLink(
+    input: CreatePaymentLinkInput,
+  ): Promise<PaymentLinkResult> {
     const serverKey = this.config.get<string>('MIDTRANS_SERVER_KEY');
     if (!serverKey) throw new Error('MIDTRANS_SERVER_KEY not configured');
     const isProd = this.config.get<boolean>('MIDTRANS_IS_PRODUCTION') ?? false;
@@ -85,7 +87,9 @@ export class MidtransGatewayService implements PaymentGatewayService {
 
   parseWebhookPayload(rawBody: string): NormalizedWebhookEvent {
     const payload = JSON.parse(rawBody) as Record<string, unknown>;
-    const transactionStatus = String(payload['transaction_status'] ?? '').toLowerCase();
+    const transactionStatus = String(
+      payload['transaction_status'] ?? '',
+    ).toLowerCase();
     const fraudStatus = String(payload['fraud_status'] ?? '').toLowerCase();
 
     let status: NormalizedWebhookEvent['status'] = 'PENDING';
@@ -103,7 +107,9 @@ export class MidtransGatewayService implements PaymentGatewayService {
 
     return {
       gatewayReferenceId: String(payload['order_id'] ?? ''),
-      gatewayTransactionId: String(payload['transaction_id'] ?? payload['order_id'] ?? ''),
+      gatewayTransactionId: String(
+        payload['transaction_id'] ?? payload['order_id'] ?? '',
+      ),
       status,
       amount: Math.round(Number(payload['gross_amount'] ?? 0)),
       rawPayload: payload,

@@ -16,9 +16,7 @@ export interface SubscribePushDto {
 
 @Injectable()
 export class PushSubscriptionService {
-  constructor(
-    private readonly pushSubRepo: PushSubscriptionRepository,
-  ) {}
+  constructor(private readonly pushSubRepo: PushSubscriptionRepository) {}
 
   /**
    * Subscribe user to push notifications.

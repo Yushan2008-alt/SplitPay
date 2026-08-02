@@ -31,7 +31,11 @@ export class GroupsController {
 
   /** POST /groups — Create group, auto-add host as HOST member */
   @Post()
-  @ApiOperation({ summary: 'Create a new group', description: 'Host membuat grup baru dan otomatis ditambahkan sebagai anggota dengan role HOST.' })
+  @ApiOperation({
+    summary: 'Create a new group',
+    description:
+      'Host membuat grup baru dan otomatis ditambahkan sebagai anggota dengan role HOST.',
+  })
   @ApiResponse({ status: 201, description: 'Grup berhasil dibuat' })
   async create(
     @Body() dto: CreateGroupDto,
@@ -42,7 +46,11 @@ export class GroupsController {
 
   /** GET /groups — List groups user belongs to (host or payer) */
   @Get()
-  @ApiOperation({ summary: 'List user groups', description: 'Menampilkan semua grup yang diikuti user (sebagai host atau payer).' })
+  @ApiOperation({
+    summary: 'List user groups',
+    description:
+      'Menampilkan semua grup yang diikuti user (sebagai host atau payer).',
+  })
   @ApiResponse({ status: 200, description: 'Daftar grup user' })
   async findAll(@CurrentUser('sub') userId: string) {
     return this.groupsService.listMyGroups(userId);
@@ -50,7 +58,11 @@ export class GroupsController {
 
   /** GET /groups/:groupId — Full group detail with members + current period */
   @Get(':groupId')
-  @ApiOperation({ summary: 'Get group detail', description: 'Detail grup lengkap dengan anggota dan periode billing aktif.' })
+  @ApiOperation({
+    summary: 'Get group detail',
+    description:
+      'Detail grup lengkap dengan anggota dan periode billing aktif.',
+  })
   @ApiResponse({ status: 200, description: 'Detail grup' })
   async findOne(
     @Param('groupId', ParseUUIDPipe) groupId: string,
@@ -61,7 +73,11 @@ export class GroupsController {
 
   /** PATCH /groups/:groupId — Update (host only) */
   @Patch(':groupId')
-  @ApiOperation({ summary: 'Update group', description: 'Host mengupdate grup. Hanya bisa ubah ke PAUSED atau CANCELLED.' })
+  @ApiOperation({
+    summary: 'Update group',
+    description:
+      'Host mengupdate grup. Hanya bisa ubah ke PAUSED atau CANCELLED.',
+  })
   @ApiResponse({ status: 200, description: 'Grup berhasil diupdate' })
   async update(
     @Param('groupId', ParseUUIDPipe) groupId: string,
@@ -73,7 +89,11 @@ export class GroupsController {
 
   /** DELETE /groups/:groupId — Soft delete (host only) */
   @Delete(':groupId')
-  @ApiOperation({ summary: 'Delete group', description: 'Host menghapus grup (soft delete). Diblokir jika ada periode billing aktif.' })
+  @ApiOperation({
+    summary: 'Delete group',
+    description:
+      'Host menghapus grup (soft delete). Diblokir jika ada periode billing aktif.',
+  })
   @ApiResponse({ status: 200, description: 'Grup berhasil dihapus' })
   async remove(
     @Param('groupId', ParseUUIDPipe) groupId: string,

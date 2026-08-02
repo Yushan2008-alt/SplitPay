@@ -4,7 +4,10 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import Redis from 'ioredis';
-import { OtpCodeEntity, RefreshTokenEntity } from '../../database/entities/index.js';
+import {
+  OtpCodeEntity,
+  RefreshTokenEntity,
+} from '../../database/entities/index.js';
 import { OtpCodeRepository } from '../../database/repositories/index.js';
 import { GroupsModule } from '../groups/groups.module.js';
 import { UsersModule } from '../users/users.module.js';
@@ -24,7 +27,8 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
         secret: config.getOrThrow<string>('jwt.accessSecret'),
         signOptions: {
           // ponytail: @nestjs/jwt v11 uses StringValue branded type — plain `string` won't compile
-expiresIn: (config.get<string>('jwt.accessExpiresIn') ?? '15m') as any,
+          expiresIn: (config.get<string>('jwt.accessExpiresIn') ??
+            '15m') as any,
         },
       }),
     }),

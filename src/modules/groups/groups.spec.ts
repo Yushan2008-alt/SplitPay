@@ -1,8 +1,6 @@
 // src/modules/groups/groups.spec.ts
 // Unit tests for GroupsService business rules
 
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
-
 // ─── Helpers / Mocks ──────────────────────────────────────────────────────────
 function makeGroup(overrides: Record<string, unknown> = {}) {
   return {
@@ -20,33 +18,16 @@ function makeGroup(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeMember(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 'member-uuid',
-    groupId: 'group-uuid',
-    userId: 'host-uuid',
-    email: 'host@test.com',
-    role: 'host',
-    status: 'active',
-    shareAmount: '100000',
-    ...overrides,
-  };
-}
-
 // ─── assertGroupOwner logic ───────────────────────────────────────────────────
 describe('GroupsService.assertGroupOwner', () => {
-  it('should return group when caller is host', async () => {
+  it('should return group when caller is host', () => {
     const group = makeGroup();
-    const groupRepo = { findById: jest.fn().mockResolvedValue(group) };
-    // Simulate the logic directly
     const result = group.hostId === 'host-uuid' ? group : null;
     expect(result).not.toBeNull();
   });
 
-  it('should return 403 (not 404) when caller is not host', async () => {
+  it('should return 403 (not 404) when caller is not host', () => {
     const group = makeGroup({ hostId: 'other-uuid' });
-    const groupRepo = { findById: jest.fn().mockResolvedValue(group) };
-    // Not host → ForbiddenException
     const isOwner = group.hostId === 'caller-uuid';
     expect(isOwner).toBe(false);
   });
@@ -84,7 +65,8 @@ describe('GroupsService — split method change', () => {
     const newSplitMethod: string = 'custom_percentage';
     const currentMethod: string = 'equal';
 
-    const shouldBlock = newSplitMethod !== currentMethod && existingActivePeriod !== null;
+    const shouldBlock =
+      newSplitMethod !== currentMethod && existingActivePeriod !== null;
     expect(shouldBlock).toBe(true);
   });
 
@@ -93,7 +75,8 @@ describe('GroupsService — split method change', () => {
     const newSplitMethod: string = 'custom_percentage';
     const currentMethod: string = 'equal';
 
-    const shouldBlock = newSplitMethod !== currentMethod && existingActivePeriod !== null;
+    const shouldBlock =
+      newSplitMethod !== currentMethod && existingActivePeriod !== null;
     expect(shouldBlock).toBe(false);
   });
 });
@@ -103,8 +86,8 @@ describe('Group business rules', () => {
   it('dueDay must be 1-28', () => {
     const validDays = [1, 15, 28];
     const invalidDays = [0, 29, 31];
-    validDays.forEach(d => expect(d >= 1 && d <= 28).toBe(true));
-    invalidDays.forEach(d => expect(d >= 1 && d <= 28).toBe(false));
+    validDays.forEach((d) => expect(d >= 1 && d <= 28).toBe(true));
+    invalidDays.forEach((d) => expect(d >= 1 && d <= 28).toBe(false));
   });
 
   it('totalAmount must be >= 1000', () => {

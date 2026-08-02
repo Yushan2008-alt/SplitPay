@@ -40,7 +40,11 @@ export class GroupMemberRepository extends BaseRepository<GroupMemberEntity> {
     email: string,
   ): Promise<GroupMemberEntity | null> {
     return this.repo.findOne({
-      where: { groupId, email: email.toLowerCase().trim(), status: MemberStatus.ACTIVE },
+      where: {
+        groupId,
+        email: email.toLowerCase().trim(),
+        status: MemberStatus.ACTIVE,
+      },
     });
   }
 
@@ -79,7 +83,9 @@ export class GroupMemberRepository extends BaseRepository<GroupMemberEntity> {
     });
   }
 
-  async findMembersByGroupIds(groupIds: string[]): Promise<GroupMemberEntity[]> {
+  async findMembersByGroupIds(
+    groupIds: string[],
+  ): Promise<GroupMemberEntity[]> {
     return this.repo.find({
       where: { groupId: In(groupIds), status: MemberStatus.ACTIVE },
       order: { joinedAt: 'ASC' },

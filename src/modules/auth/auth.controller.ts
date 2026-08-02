@@ -48,7 +48,10 @@ export class AuthController {
   @Public()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '[DEV] Debug request headers' })
-  debugHeader(@Req() req: Request): { authorization: string; allHeaders: Record<string, string> } {
+  debugHeader(@Req() req: Request): {
+    authorization: string;
+    allHeaders: Record<string, string>;
+  } {
     const headers = req.headers;
     const authHeader = headers['authorization'];
     this.logger.log('=== DEBUG HEADERS ===');
@@ -107,8 +110,8 @@ export class AuthController {
   })
   @ApiNotFoundResponse({ description: 'Email tidak terdaftar' })
   @ApiTooManyRequestsResponse({ description: 'Terlalu banyak permintaan' })
-  async verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: Request) {
-    return this.authService.verifyOtp(dto, req.ip);
+  async verifyOtp(@Body() dto: VerifyOtpDto) {
+    return this.authService.verifyOtp(dto);
   }
 
   @Post('refresh')
@@ -124,7 +127,7 @@ export class AuthController {
   @ApiTooManyRequestsResponse({ description: 'Terlalu banyak permintaan' })
   async refresh(@Body() _dto: RefreshTokenDto, @Req() req: Request) {
     const user = req.user as JwtPayload & { refreshToken: string };
-    return this.authService.refreshToken(user.refreshToken, user, req.ip);
+    return this.authService.refreshToken(user.refreshToken, user);
   }
 
   @Post('logout')
@@ -132,12 +135,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Logout and blacklist current token' })
   @ApiResponse({ status: 200, description: 'Berhasil logout' })
   @ApiUnauthorizedResponse({ description: 'Belum terautentikasi' })
-  async logout(
-    @CurrentUser() user: JwtPayload,
-    @Body() _dto: LogoutDto,
-    @Req() req: Request,
-  ) {
-    return this.authService.logout(_dto.refreshToken, user, req.ip);
+  async logout(@CurrentUser() user: JwtPayload, @Body() _dto: LogoutDto) {
+    return this.authService.logout(_dto.refreshToken, user);
   }
 
   @Get('profile')

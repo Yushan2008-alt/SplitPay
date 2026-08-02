@@ -21,7 +21,7 @@ describe('SplitCalculationService.equalSplit', () => {
     // 100000 Rp / 3 = 33333.33 → base=3333333, remainder=1
     const total = 100000_00; // in cents
     const shares = SplitCalculationService.equalSplit(total, 3);
-    expect(shares[0]).toBe(33333_34);   // base + remainder = 3333333+1
+    expect(shares[0]).toBe(33333_34); // base + remainder = 3333333+1
     expect(shares[1]).toBe(33333_33);
     expect(shares[2]).toBe(33333_33);
     assertInvariant(total, shares);
@@ -71,13 +71,19 @@ describe('SplitCalculationService.percentSplit', () => {
 
   it('handles floating point percentages (33.33 + 33.33 + 33.34)', () => {
     const total = 99999_00;
-    const shares = SplitCalculationService.percentSplit(total, [33.33, 33.33, 33.34]);
+    const shares = SplitCalculationService.percentSplit(
+      total,
+      [33.33, 33.33, 33.34],
+    );
     assertInvariant(total, shares);
   });
 
   it('invariant holds for uneven split', () => {
     const total = 157_00;
-    const shares = SplitCalculationService.percentSplit(total, [33.33, 33.33, 33.34]);
+    const shares = SplitCalculationService.percentSplit(
+      total,
+      [33.33, 33.33, 33.34],
+    );
     assertInvariant(total, shares);
   });
 });
@@ -118,6 +124,8 @@ describe('SplitCalculationService.assertInvariant', () => {
 
   it('throws when sum does not match', () => {
     const svc = new SplitCalculationService(null as any, null as any);
-    expect(() => svc.assertInvariant(100, [50, 51])).toThrow(/SPLIT INVARIANT VIOLATION/);
+    expect(() => svc.assertInvariant(100, [50, 51])).toThrow(
+      /SPLIT INVARIANT VIOLATION/,
+    );
   });
 });

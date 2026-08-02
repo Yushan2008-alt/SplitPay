@@ -75,7 +75,4 @@ export interface GraceExpiringJob {
 
 // Union type untuk all job data
 export type NotificationJobData =
-  | PaymentReminderJob
-  | PaymentConfirmedJob
-  | OverdueAlertJob
-  | GraceExpiringJob;
+  PaymentReminderJob | PaymentConfirmedJob | OverdueAlertJob | GraceExpiringJob;

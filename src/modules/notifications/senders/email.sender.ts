@@ -47,7 +47,8 @@ export class EmailSender {
       daysUntilDue,
     } = data;
 
-    const confirmUrl = this.signedUrlService.generatePaymentConfirmUrl(recordId);
+    const confirmUrl =
+      this.signedUrlService.generatePaymentConfirmUrl(recordId);
 
     const html = buildReminderEmailHtml({
       memberName,
@@ -160,7 +161,8 @@ export class EmailSender {
       daysOverdue,
     } = data;
 
-    const confirmUrl = this.signedUrlService.generatePaymentConfirmUrl(recordId);
+    const confirmUrl =
+      this.signedUrlService.generatePaymentConfirmUrl(recordId);
 
     const html = buildOverdueAlertHtml({
       memberName,
@@ -206,9 +208,7 @@ export class EmailSender {
 
   // ─── HELPERS ──────────────────────────────────────────────────────────────
 
-  private mapJobTypeToNotificationType(
-    daysUntilDue: number,
-  ): NotificationType {
+  private mapJobTypeToNotificationType(daysUntilDue: number): NotificationType {
     if (daysUntilDue === 3) return NotificationType.REMINDER_3D;
     if (daysUntilDue === 1) return NotificationType.REMINDER_1D;
     if (daysUntilDue === 0) return NotificationType.REMINDER_0D;

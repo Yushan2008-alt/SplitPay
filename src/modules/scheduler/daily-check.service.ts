@@ -62,8 +62,12 @@ export class DailyCheckService {
   async checkPaymentReminders(): Promise<void> {
     this.logger.log('Checking payment reminders...');
 
-    const pendingPayments = await this.paymentRepo.findByStatusWithRelations(PaymentStatus.PENDING);
-    const filtered = pendingPayments.filter(p => p.period?.status === PeriodStatus.ACTIVE);
+    const pendingPayments = await this.paymentRepo.findByStatusWithRelations(
+      PaymentStatus.PENDING,
+    );
+    const filtered = pendingPayments.filter(
+      (p) => p.period?.status === PeriodStatus.ACTIVE,
+    );
 
     this.logger.log(`Found ${filtered.length} pending payments`);
 
@@ -108,7 +112,9 @@ export class DailyCheckService {
   async markOverdueAndAlert(): Promise<void> {
     this.logger.log('Checking for overdue payments...');
 
-    const pendingPayments = await this.paymentRepo.findByStatusWithRelations(PaymentStatus.PENDING);
+    const pendingPayments = await this.paymentRepo.findByStatusWithRelations(
+      PaymentStatus.PENDING,
+    );
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -126,7 +132,9 @@ export class DailyCheckService {
       const graceEndMs = dueDate.getTime() + graceDays * 24 * 60 * 60 * 1000;
 
       if (nowMs > graceEndMs) {
-        await this.paymentRepo.update(payment.id, { status: PaymentStatus.EXPIRED });
+        await this.paymentRepo.update(payment.id, {
+          status: PaymentStatus.EXPIRED,
+        });
         overdueIds.push(payment.id);
       }
     }
@@ -147,7 +155,8 @@ export class DailyCheckService {
       );
 
       const daysOverdue = Math.ceil(
-        (nowMs - new Date(fullPayment.period.dueDate).getTime()) / (1000 * 60 * 60 * 24),
+        (nowMs - new Date(fullPayment.period.dueDate).getTime()) /
+          (1000 * 60 * 60 * 24),
       );
 
       const alertJob: OverdueAlertJob = {
@@ -268,8 +277,8 @@ export class DailyCheckService {
         if (hasEmail) {
           promises.push(
             isReminder
-              ? this.emailSender.handlePaymentReminder(job as PaymentReminderJob)
-              : this.emailSender.handleOverdueAlert(job as OverdueAlertJob),
+              ? this.emailSender.handlePaymentReminder(job)
+              : this.emailSender.handleOverdueAlert(job),
           );
         }
         break;
@@ -277,8 +286,8 @@ export class DailyCheckService {
       case NotificationPreference.PUSH:
         promises.push(
           isReminder
-            ? this.pushSender.handlePaymentReminder(job as PaymentReminderJob)
-            : this.pushSender.handleOverdueAlert(job as OverdueAlertJob),
+            ? this.pushSender.handlePaymentReminder(job)
+            : this.pushSender.handleOverdueAlert(job),
         );
         break;
 
@@ -286,14 +295,14 @@ export class DailyCheckService {
         if (hasEmail) {
           promises.push(
             isReminder
-              ? this.emailSender.handlePaymentReminder(job as PaymentReminderJob)
-              : this.emailSender.handleOverdueAlert(job as OverdueAlertJob),
+              ? this.emailSender.handlePaymentReminder(job)
+              : this.emailSender.handleOverdueAlert(job),
           );
         }
         promises.push(
           isReminder
-            ? this.pushSender.handlePaymentReminder(job as PaymentReminderJob)
-            : this.pushSender.handleOverdueAlert(job as OverdueAlertJob),
+            ? this.pushSender.handlePaymentReminder(job)
+            : this.pushSender.handleOverdueAlert(job),
         );
         break;
 
@@ -302,8 +311,8 @@ export class DailyCheckService {
         if (hasEmail) {
           promises.push(
             isReminder
-              ? this.emailSender.handlePaymentReminder(job as PaymentReminderJob)
-              : this.emailSender.handleOverdueAlert(job as OverdueAlertJob),
+              ? this.emailSender.handlePaymentReminder(job)
+              : this.emailSender.handleOverdueAlert(job),
           );
         }
         break;

@@ -13,10 +13,13 @@ export class PaymentGatewayFactory {
     private readonly xenditGateway: XenditGatewayService,
   ) {}
 
-  getGateway(group?: Pick<GroupEntity, 'paymentProvider'> | null): PaymentGatewayService {
+  getGateway(
+    group?: Pick<GroupEntity, 'paymentProvider'> | null,
+  ): PaymentGatewayService {
     const selected = (group?.paymentProvider ??
-      String(this.config.get<string>('DEFAULT_PAYMENT_PROVIDER') ?? 'MIDTRANS')
-        .toLowerCase()) as GatewayProvider;
+      String(
+        this.config.get<string>('DEFAULT_PAYMENT_PROVIDER') ?? 'MIDTRANS',
+      ).toLowerCase()) as GatewayProvider;
 
     if (selected === GatewayProvider.XENDIT) return this.xenditGateway;
     return this.midtransGateway;

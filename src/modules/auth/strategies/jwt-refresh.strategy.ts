@@ -14,7 +14,10 @@ export interface RequestWithRefreshToken extends Request {
 }
 
 @Injectable()
-export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh') {
+export class JwtRefreshStrategy extends PassportStrategy(
+  Strategy,
+  'jwt-refresh',
+) {
   private readonly logger = new Logger(JwtRefreshStrategy.name);
 
   constructor(

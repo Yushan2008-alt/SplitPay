@@ -32,7 +32,7 @@ describe('FonnteProvider', () => {
         return null;
       });
 
-      const testProvider = new FonnteProvider(configService as any);
+      const testProvider = new FonnteProvider(configService);
       const result = await testProvider.sendWhatsApp('081234567890', 'Test');
 
       expect(result.success).toBe(true);
@@ -64,8 +64,11 @@ describe('FonnteProvider', () => {
         return null;
       });
 
-      const testProvider = new FonnteProvider(configService as any);
-      const result = await testProvider.sendWhatsApp('081234567890', 'Test message');
+      const testProvider = new FonnteProvider(configService);
+      const result = await testProvider.sendWhatsApp(
+        '081234567890',
+        'Test message',
+      );
 
       expect(result.success).toBe(true);
       expect(result.messageId).toBe('dev-mode-no-send');
@@ -77,11 +80,11 @@ describe('FonnteProvider', () => {
         return null;
       });
 
-      const testProvider = new FonnteProvider(configService as any);
-      
+      const testProvider = new FonnteProvider(configService);
+
       // This should NOT log "Sensitive Info"
       await testProvider.sendWhatsApp('081234567890', 'Sensitive Info');
-      
+
       // Manual verification: check logs don't contain message content
       expect(true).toBe(true);
     });
@@ -99,7 +102,7 @@ describe('FonnteProvider', () => {
 
     it('should return false when token is not set', () => {
       configService.get.mockImplementation(() => null);
-      const testProvider = new FonnteProvider(configService as any);
+      const testProvider = new FonnteProvider(configService);
       expect(testProvider.isConfigured()).toBe(false);
     });
   });

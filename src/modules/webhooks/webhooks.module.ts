@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { PaymentRecordEntity, PaymentWebhookLogEntity } from '../../database/entities/index.js';
+import {
+  PaymentRecordEntity,
+  PaymentWebhookLogEntity,
+} from '../../database/entities/index.js';
 import { PaymentWebhookLogRepository } from '../../database/repositories/index.js';
 import { GroupsModule } from '../groups/groups.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
@@ -16,9 +19,6 @@ import { WebhooksService } from './webhooks.service.js';
     NotificationsModule,
   ],
   controllers: [WebhooksController],
-  providers: [
-    WebhooksService,
-    PaymentWebhookLogRepository,
-  ],
+  providers: [WebhooksService, PaymentWebhookLogRepository],
 })
 export class WebhooksModule {}

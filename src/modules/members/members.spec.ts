@@ -65,21 +65,27 @@ describe('MembersService — update permission rules', () => {
   it('payer can only update their own notificationPreference', () => {
     const allowedFields = ['notificationPreference'];
     const requestedFields = ['notificationPreference'];
-    const isAllowed = requestedFields.every(f => allowedFields.includes(f));
+    const isAllowed = requestedFields.every((f) => allowedFields.includes(f));
     expect(isAllowed).toBe(true);
   });
 
   it('payer cannot update shareAmount', () => {
     const allowedFields = ['notificationPreference'];
     const requestedFields = ['shareAmount'];
-    const isAllowed = requestedFields.every(f => allowedFields.includes(f));
+    const isAllowed = requestedFields.every((f) => allowedFields.includes(f));
     expect(isAllowed).toBe(false);
   });
 
   it('host can update all member fields', () => {
-    const hostAllowedFields = ['notificationPreference', 'shareAmount', 'sharePercentage'];
+    const hostAllowedFields = [
+      'notificationPreference',
+      'shareAmount',
+      'sharePercentage',
+    ];
     const requestedFields = ['shareAmount', 'sharePercentage'];
-    const isAllowed = requestedFields.every(f => hostAllowedFields.includes(f));
+    const isAllowed = requestedFields.every((f) =>
+      hostAllowedFields.includes(f),
+    );
     expect(isAllowed).toBe(true);
   });
 });
@@ -92,7 +98,10 @@ describe('MembersService — EQUAL share recalculation', () => {
     const count = 3;
     const base = Math.floor(totalCents / count);
     const remainder = totalCents - base * count;
-    const shares = Array.from({ length: count }, (_, i) => base + (i === 0 ? remainder : 0));
+    const shares = Array.from(
+      { length: count },
+      (_, i) => base + (i === 0 ? remainder : 0),
+    );
     const sum = shares.reduce((a, b) => a + b, 0);
     expect(sum).toBe(totalCents);
   });
@@ -101,7 +110,10 @@ describe('MembersService — EQUAL share recalculation', () => {
     const count = 2;
     const base = Math.floor(totalCents / count);
     const remainder = totalCents - base * count;
-    const shares = Array.from({ length: count }, (_, i) => base + (i === 0 ? remainder : 0));
+    const shares = Array.from(
+      { length: count },
+      (_, i) => base + (i === 0 ? remainder : 0),
+    );
     const sum = shares.reduce((a, b) => a + b, 0);
     expect(sum).toBe(totalCents);
   });

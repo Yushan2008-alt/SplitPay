@@ -29,8 +29,6 @@ import { BillingCycleService } from '../billing/billing-cycle.service.js';
 import type { CreateGroupDto } from './dto/create-group.dto.js';
 import type { UpdateGroupDto } from './dto/update-group.dto.js';
 
-const MAX_MEMBERS = 20;
-
 @Injectable()
 export class GroupsService {
   private readonly logger = new Logger(GroupsService.name);
@@ -79,9 +77,7 @@ export class GroupsService {
       displayName: host.name,
       role: MemberRole.HOST,
       shareAmount:
-        dto.splitMethod === SplitMethod.EQUAL
-          ? String(dto.totalAmount)
-          : '0',
+        dto.splitMethod === SplitMethod.EQUAL ? String(dto.totalAmount) : '0',
       sharePercentage: null,
       notificationPreference: NotificationPreference.BOTH,
       status: MemberStatus.ACTIVE,
@@ -251,7 +247,7 @@ export class GroupsService {
     if (dto.splitMethod) updateData.splitMethod = dto.splitMethod;
     if (dto.gracePeriodDays !== undefined)
       updateData.gracePeriodDays = dto.gracePeriodDays;
-    if (dto.status) updateData.status = dto.status as GroupStatus;
+    if (dto.status) updateData.status = dto.status;
 
     const updated = await this.groupRepo.update(groupId, updateData);
     await this.cacheService.del(`cache:user:${hostUserId}:groups`);

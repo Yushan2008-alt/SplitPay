@@ -21,8 +21,6 @@ import {
   ApiOperation,
   ApiResponse,
   ApiTags,
-  ApiTooManyRequestsResponse,
-  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
@@ -74,7 +72,8 @@ export class PaymentsController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Confirm payment via GET (redirect from email)',
-    description: 'Endpoint untuk link email, redirect ke frontend setelah proses.',
+    description:
+      'Endpoint untuk link email, redirect ke frontend setelah proses.',
   })
   async confirmPaymentViaGet(
     @Query('token') token: string,
@@ -95,8 +94,7 @@ export class PaymentsController {
       await this.paymentsService.confirmPayment(token);
       return res.redirect(HttpStatus.FOUND, `${frontendUrl}/payment/success`);
     } catch (error) {
-      const reason =
-        error instanceof Error ? error.message : 'unknown_error';
+      const reason = error instanceof Error ? error.message : 'unknown_error';
       return res.redirect(
         HttpStatus.FOUND,
         `${frontendUrl}/payment/error?reason=${encodeURIComponent(reason)}`,
@@ -145,7 +143,8 @@ export class PaymentsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: '[HOST] Send manual reminders for a period',
-    description: 'Host mengirim notifikasi secara manual ke member yang belum membayar.',
+    description:
+      'Host mengirim notifikasi secara manual ke member yang belum membayar.',
   })
   @ApiResponse({ status: 200, description: 'Notifikasi berhasil dikirim' })
   async sendManualReminders(
@@ -153,7 +152,11 @@ export class PaymentsController {
     @Query('groupId', ParseUUIDPipe) groupId: string,
     @CurrentUser('sub') hostUserId: string,
   ) {
-    return this.paymentsService.sendManualReminders(groupId, periodId, hostUserId);
+    return this.paymentsService.sendManualReminders(
+      groupId,
+      periodId,
+      hostUserId,
+    );
   }
 
   // ─── GATEWAY PAYMENT LINK ──────────────────────────────────────────────────
@@ -185,7 +188,10 @@ export class PaymentsController {
     description:
       'Tampilkan semua periode billing untuk grup (member hanya lihat record sendiri).',
   })
-  @ApiResponse({ status: 200, description: 'Daftar periode dengan payment record' })
+  @ApiResponse({
+    status: 200,
+    description: 'Daftar periode dengan payment record',
+  })
   @ApiForbiddenResponse({ description: 'Bukan member grup ini' })
   @ApiNotFoundResponse({ description: 'Grup tidak ditemukan' })
   async listPeriods(

@@ -16,12 +16,8 @@ import { ResponseTransformInterceptor } from '../../src/common/interceptors/resp
  */
 describe('Groups + Members E2E', () => {
   let app: INestApplication<App>;
-  let accessToken: string;
-  let groupId: string;
-  let memberIdToRemove: string;
 
   const HOST_EMAIL = `host-e2e-${Date.now()}@test.com`;
-  const MEMBER_EMAIL = `member-e2e-${Date.now()}@test.com`;
 
   beforeAll(async () => {
     try {
@@ -80,16 +76,14 @@ describe('Groups + Members E2E', () => {
   it('POST /api/v1/groups — should return 401 without token', async () => {
     if (!app) return;
 
-    const res = await request(app.getHttpServer())
-      .post('/api/v1/groups')
-      .send({
-        name: 'Netflix Squad',
-        serviceName: 'Netflix',
-        totalAmount: 100000,
-        frequency: 'monthly',
-        dueDay: 15,
-        splitMethod: 'equal',
-      });
+    const res = await request(app.getHttpServer()).post('/api/v1/groups').send({
+      name: 'Netflix Squad',
+      serviceName: 'Netflix',
+      totalAmount: 100000,
+      frequency: 'monthly',
+      dueDay: 15,
+      splitMethod: 'equal',
+    });
 
     expect(res.status).toBe(401);
     expect(res.body.success).toBe(false);

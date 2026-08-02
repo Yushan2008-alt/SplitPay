@@ -48,11 +48,14 @@ export class WhatsAppSender {
     } = data;
 
     if (!memberPhone) {
-      this.logger.log(`No phone for member ${memberId}, skipping WhatsApp reminder`);
+      this.logger.log(
+        `No phone for member ${memberId}, skipping WhatsApp reminder`,
+      );
       return;
     }
 
-    const confirmUrl = this.signedUrlService.generatePaymentConfirmUrl(recordId);
+    const confirmUrl =
+      this.signedUrlService.generatePaymentConfirmUrl(recordId);
 
     const message = buildWAReminder({
       memberName,
@@ -71,7 +74,9 @@ export class WhatsAppSender {
       periodId,
       type: this.mapJobTypeToNotificationType(daysUntilDue),
       channel: NotificationChannel.WHATSAPP,
-      status: result.success ? NotificationStatus.SENT : NotificationStatus.FAILED,
+      status: result.success
+        ? NotificationStatus.SENT
+        : NotificationStatus.FAILED,
       sentAt: result.success ? new Date() : null,
       metadata: { recordId, messageId: result.messageId, error: result.error },
     });
@@ -84,14 +89,28 @@ export class WhatsAppSender {
   // ─── PAYMENT CONFIRMED ────────────────────────────────────────────────────
 
   async handlePaymentConfirmed(data: PaymentConfirmedJob): Promise<void> {
-    const { recordId, memberId, periodId, hostPhone, hostName, memberName, serviceName, amountPaid } = data;
+    const {
+      recordId,
+      memberId,
+      periodId,
+      hostPhone,
+      hostName,
+      memberName,
+      serviceName,
+      amountPaid,
+    } = data;
 
     if (!hostPhone) {
       this.logger.log(`No phone for host, skipping WhatsApp confirmed`);
       return;
     }
 
-    const message = buildWAConfirmed({ hostName, memberName, serviceName, amountPaid });
+    const message = buildWAConfirmed({
+      hostName,
+      memberName,
+      serviceName,
+      amountPaid,
+    });
 
     const result = await this.fonnteProvider.sendWhatsApp(hostPhone, message);
 
@@ -100,7 +119,9 @@ export class WhatsAppSender {
       periodId,
       type: NotificationType.PAYMENT_CONFIRMED,
       channel: NotificationChannel.WHATSAPP,
-      status: result.success ? NotificationStatus.SENT : NotificationStatus.FAILED,
+      status: result.success
+        ? NotificationStatus.SENT
+        : NotificationStatus.FAILED,
       sentAt: result.success ? new Date() : null,
       metadata: { recordId, messageId: result.messageId, error: result.error },
     });
@@ -113,16 +134,38 @@ export class WhatsAppSender {
   // ─── OVERDUE ALERT ────────────────────────────────────────────────────────
 
   async handleOverdueAlert(data: OverdueAlertJob): Promise<void> {
-    const { recordId, memberId, periodId, memberPhone, memberName, serviceName, hostName, amountDue, dueDate, daysOverdue } = data;
+    const {
+      recordId,
+      memberId,
+      periodId,
+      memberPhone,
+      memberName,
+      serviceName,
+      hostName,
+      amountDue,
+      dueDate,
+      daysOverdue,
+    } = data;
 
     if (!memberPhone) {
-      this.logger.log(`No phone for member ${memberId}, skipping WhatsApp overdue`);
+      this.logger.log(
+        `No phone for member ${memberId}, skipping WhatsApp overdue`,
+      );
       return;
     }
 
-    const confirmUrl = this.signedUrlService.generatePaymentConfirmUrl(recordId);
+    const confirmUrl =
+      this.signedUrlService.generatePaymentConfirmUrl(recordId);
 
-    const message = buildWAOverdue({ memberName, serviceName, hostName, amountDue, dueDate, daysOverdue, confirmUrl });
+    const message = buildWAOverdue({
+      memberName,
+      serviceName,
+      hostName,
+      amountDue,
+      dueDate,
+      daysOverdue,
+      confirmUrl,
+    });
 
     const result = await this.fonnteProvider.sendWhatsApp(memberPhone, message);
 
@@ -131,9 +174,16 @@ export class WhatsAppSender {
       periodId,
       type: NotificationType.OVERDUE_ALERT,
       channel: NotificationChannel.WHATSAPP,
-      status: result.success ? NotificationStatus.SENT : NotificationStatus.FAILED,
+      status: result.success
+        ? NotificationStatus.SENT
+        : NotificationStatus.FAILED,
       sentAt: result.success ? new Date() : null,
-      metadata: { recordId, messageId: result.messageId, error: result.error, daysOverdue },
+      metadata: {
+        recordId,
+        messageId: result.messageId,
+        error: result.error,
+        daysOverdue,
+      },
     });
 
     if (!result.success) {
@@ -143,9 +193,7 @@ export class WhatsAppSender {
 
   // ─── HELPERS ──────────────────────────────────────────────────────────────
 
-  private mapJobTypeToNotificationType(
-    daysUntilDue: number,
-  ): NotificationType {
+  private mapJobTypeToNotificationType(daysUntilDue: number): NotificationType {
     if (daysUntilDue === 3) return NotificationType.REMINDER_3D;
     if (daysUntilDue === 1) return NotificationType.REMINDER_1D;
     if (daysUntilDue === 0) return NotificationType.REMINDER_0D;

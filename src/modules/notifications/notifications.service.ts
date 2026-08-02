@@ -36,7 +36,11 @@ export class NotificationsService {
     daysUntilDue: number;
     notificationPreference?: 'email' | 'push' | 'both' | 'none';
   }): Promise<void> {
-    const { notificationPreference = 'email', memberPhone, ...jobData } = params;
+    const {
+      notificationPreference = 'email',
+      memberPhone,
+      ...jobData
+    } = params;
 
     const job: PaymentReminderJob = {
       type: NotificationJobType.PAYMENT_REMINDER,
@@ -44,8 +48,10 @@ export class NotificationsService {
       memberPhone: memberPhone ?? '',
     };
 
-    const wantsPush = notificationPreference === 'push' || notificationPreference === 'both';
-    const wantsEmail = notificationPreference === 'email' || notificationPreference === 'both';
+    const wantsPush =
+      notificationPreference === 'push' || notificationPreference === 'both';
+    const wantsEmail =
+      notificationPreference === 'email' || notificationPreference === 'both';
 
     const promises: Promise<void>[] = [];
 
@@ -98,7 +104,9 @@ export class NotificationsService {
     }
 
     await Promise.allSettled(promises);
-    this.logger.log(`Sent payment confirmed notification for record ${params.recordId}`);
+    this.logger.log(
+      `Sent payment confirmed notification for record ${params.recordId}`,
+    );
   }
 
   // ─── OVERDUE ALERT ────────────────────────────────────────────────────────
@@ -118,7 +126,11 @@ export class NotificationsService {
     daysOverdue: number;
     notificationPreference?: 'email' | 'push' | 'both' | 'none';
   }): Promise<void> {
-    const { notificationPreference = 'email', memberPhone, ...jobData } = params;
+    const {
+      notificationPreference = 'email',
+      memberPhone,
+      ...jobData
+    } = params;
 
     const job: OverdueAlertJob = {
       type: NotificationJobType.OVERDUE_ALERT,
@@ -126,8 +138,10 @@ export class NotificationsService {
       memberPhone: memberPhone ?? '',
     };
 
-    const wantsPush = notificationPreference === 'push' || notificationPreference === 'both';
-    const wantsEmail = notificationPreference === 'email' || notificationPreference === 'both';
+    const wantsPush =
+      notificationPreference === 'push' || notificationPreference === 'both';
+    const wantsEmail =
+      notificationPreference === 'email' || notificationPreference === 'both';
 
     const promises: Promise<void>[] = [];
 
@@ -167,7 +181,9 @@ export class NotificationsService {
       }
     }
 
-    this.logger.log(`Bulk send reminders: ${success} success, ${failed} failed`);
+    this.logger.log(
+      `Bulk send reminders: ${success} success, ${failed} failed`,
+    );
     return { success, failed };
   }
 }

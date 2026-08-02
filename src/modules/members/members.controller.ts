@@ -31,7 +31,10 @@ export class MembersController {
 
   /** POST /groups/:groupId/members — Add member (host only) */
   @Post()
-  @ApiOperation({ summary: 'Add member', description: 'Host menambahkan anggota ke grup. Maksimal 20 anggota.' })
+  @ApiOperation({
+    summary: 'Add member',
+    description: 'Host menambahkan anggota ke grup. Maksimal 20 anggota.',
+  })
   @ApiResponse({ status: 201, description: 'Anggota berhasil ditambahkan' })
   async addMember(
     @Param('groupId', ParseUUIDPipe) groupId: string,
@@ -43,7 +46,10 @@ export class MembersController {
 
   /** GET /groups/:groupId/members — List all active members */
   @Get()
-  @ApiOperation({ summary: 'List members', description: 'Menampilkan semua anggota aktif dalam grup.' })
+  @ApiOperation({
+    summary: 'List members',
+    description: 'Menampilkan semua anggota aktif dalam grup.',
+  })
   @ApiResponse({ status: 200, description: 'Daftar anggota grup' })
   async listMembers(
     @Param('groupId', ParseUUIDPipe) groupId: string,
@@ -54,7 +60,11 @@ export class MembersController {
 
   /** PATCH /groups/:groupId/members/:memberId — Update (host or self for notif pref) */
   @Patch(':memberId')
-  @ApiOperation({ summary: 'Update member', description: 'Host update share/status. Payer hanya bisa update notificationPreference.' })
+  @ApiOperation({
+    summary: 'Update member',
+    description:
+      'Host update share/status. Payer hanya bisa update notificationPreference.',
+  })
   @ApiResponse({ status: 200, description: 'Anggota berhasil diupdate' })
   async updateMember(
     @Param('groupId', ParseUUIDPipe) groupId: string,
@@ -67,7 +77,11 @@ export class MembersController {
 
   /** DELETE /groups/:groupId/members/:memberId — Remove (host only, not self) */
   @Delete(':memberId')
-  @ApiOperation({ summary: 'Remove member', description: 'Host menghapus anggota dari grup. Host tidak bisa menghapus diri sendiri.' })
+  @ApiOperation({
+    summary: 'Remove member',
+    description:
+      'Host menghapus anggota dari grup. Host tidak bisa menghapus diri sendiri.',
+  })
   @ApiResponse({ status: 200, description: 'Anggota berhasil dihapus' })
   async removeMember(
     @Param('groupId', ParseUUIDPipe) groupId: string,

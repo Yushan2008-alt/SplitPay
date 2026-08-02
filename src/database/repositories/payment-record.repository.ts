@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PaymentRecordEntity } from '../entities/payment-record.entity.js';
-import { PaymentStatus, PeriodStatus } from '../entities/enums.js';
+import { PaymentStatus } from '../entities/enums.js';
 import { BaseRepository } from './base.repository.js';
 
 @Injectable()
@@ -14,7 +14,9 @@ export class PaymentRecordRepository extends BaseRepository<PaymentRecordEntity>
     super(repo);
   }
 
-  async findPendingByPeriodId(periodId: string): Promise<PaymentRecordEntity[]> {
+  async findPendingByPeriodId(
+    periodId: string,
+  ): Promise<PaymentRecordEntity[]> {
     return this.repo.find({
       where: { periodId, status: PaymentStatus.PENDING },
       relations: { member: { user: true } },
@@ -50,7 +52,9 @@ export class PaymentRecordRepository extends BaseRepository<PaymentRecordEntity>
     });
   }
 
-  async findByStatusWithRelations(status: PaymentStatus): Promise<PaymentRecordEntity[]> {
+  async findByStatusWithRelations(
+    status: PaymentStatus,
+  ): Promise<PaymentRecordEntity[]> {
     return this.repo.find({
       where: { status },
       relations: { period: { group: { host: true } }, member: { user: true } },
@@ -65,12 +69,13 @@ export class PaymentRecordRepository extends BaseRepository<PaymentRecordEntity>
     });
   }
 
-  async sumAmountCollectedByPeriod(
-    periodId: string,
-  ): Promise<string> {
+  async sumAmountCollectedByPeriod(periodId: string): Promise<string> {
     const result = await this.repo
       .createQueryBuilder('pr')
-      .select('COALESCE(SUM(CAST(pr.amount_paid AS DECIMAL(15,2))), 0)', 'total')
+      .select(
+        'COALESCE(SUM(CAST(pr.amount_paid AS DECIMAL(15,2))), 0)',
+        'total',
+      )
       .where('pr.period_id = :periodId', { periodId })
       .andWhere('pr.status = :status', { status: PaymentStatus.PAID })
       .getRawOne();

@@ -8,7 +8,6 @@ describe('NotificationsService', () => {
   let service: NotificationsService;
   let emailSender: jest.Mocked<EmailSender>;
   let pushSender: jest.Mocked<PushSender>;
-  let whatsappSender: jest.Mocked<WhatsAppSender>;
 
   beforeEach(async () => {
     const mockSender = {
@@ -29,7 +28,6 @@ describe('NotificationsService', () => {
     service = module.get<NotificationsService>(NotificationsService);
     emailSender = module.get(EmailSender);
     pushSender = module.get(PushSender);
-    whatsappSender = module.get(WhatsAppSender);
   });
 
   describe('sendPaymentReminder', () => {

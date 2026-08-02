@@ -6,11 +6,11 @@ import { CacheService } from './cache.service.js';
 function mockRedis(): any {
   const store = new Map<string, string>();
   return {
-    get: jest.fn(async (key: string) => store.get(key) ?? null),
-    set: jest.fn(async (key: string, value: string, mode: string, ttl: number) => {
+    get: jest.fn((key: string) => store.get(key) ?? null),
+    set: jest.fn((key: string, value: string, mode: string, _ttl: number) => {
       if (mode === 'EX') store.set(key, value);
     }),
-    del: jest.fn(async (...keys: string[]) => {
+    del: jest.fn((...keys: string[]) => {
       for (const k of keys) store.delete(k);
       return keys.length;
     }),
@@ -69,14 +69,14 @@ describe('CacheService', () => {
   describe('getOrSet', () => {
     it('returns cached value on hit', async () => {
       await redis.set('k', '"cached"', 'EX', 60);
-      const fn = jest.fn(async () => 'fresh');
+      const fn = jest.fn(() => 'fresh');
       const result = await svc.getOrSet('k', 60, fn);
       expect(result).toBe('cached');
       expect(fn).not.toHaveBeenCalled();
     });
 
     it('calls fetchFn and caches on miss', async () => {
-      const fn = jest.fn(async () => ({ data: 42 }));
+      const fn = jest.fn(() => ({ data: 42 }));
       const result = await svc.getOrSet('k', 60, fn);
       expect(result).toEqual({ data: 42 });
       expect(fn).toHaveBeenCalledTimes(1);
@@ -84,7 +84,7 @@ describe('CacheService', () => {
     });
 
     it('caches null returned from fetchFn', async () => {
-      const fn = jest.fn(async () => null);
+      const fn = jest.fn(() => null);
       const result = await svc.getOrSet('k', 60, fn);
       expect(result).toBeNull();
     });

@@ -1,4 +1,12 @@
-import { Body, Controller, Headers, HttpCode, HttpStatus, Logger, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Logger,
+  Post,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { GatewayProvider } from '../../database/entities/enums.js';
@@ -51,19 +59,21 @@ export class WebhooksController {
   ) {
     const gateway = this.gatewayFactory.getGateway({
       paymentProvider: provider,
-    } as any);
+    });
     const signatureValid = gateway.verifyWebhookSignature(headers, rawBody);
-    this.logger.log(`Webhook received from ${provider}: signature_valid=${signatureValid}`);
+    this.logger.log(
+      `Webhook received from ${provider}: signature_valid=${signatureValid}`,
+    );
     const payload = this.safeJson(rawBody);
 
     const webhookLog = await this.webhooksService.logIncomingWebhook({
       provider,
-      eventType: String((payload['transaction_status'] ?? payload['status'] ?? 'unknown') as string),
+      eventType: String(
+        payload['transaction_status'] ?? payload['status'] ?? 'unknown',
+      ),
       payload,
       signatureValid,
-      paymentId: String(
-        (payload['order_id'] ?? payload['external_id'] ?? '') as string,
-      ),
+      paymentId: String(payload['order_id'] ?? payload['external_id'] ?? ''),
     });
 
     if (signatureValid) {

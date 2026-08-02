@@ -1,8 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddPaymentGatewayAndWebhookSupport1751700000000
-  implements MigrationInterface
-{
+export class AddPaymentGatewayAndWebhookSupport1751700000000 implements MigrationInterface {
   name = 'AddPaymentGatewayAndWebhookSupport1751700000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -162,6 +160,8 @@ export class AddPaymentGatewayAndWebhookSupport1751700000000
     await queryRunner.query(`
       ALTER TABLE "groups" DROP COLUMN IF EXISTS "payment_provider"
     `);
-    await queryRunner.query(`DROP TYPE IF EXISTS "public"."gateway_provider_enum"`);
+    await queryRunner.query(
+      `DROP TYPE IF EXISTS "public"."gateway_provider_enum"`,
+    );
   }
 }

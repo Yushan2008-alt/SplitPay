@@ -38,9 +38,7 @@ describe('Email Templates', () => {
       expect(escaped).toContain('&lt;img'); // Tag is escaped
       expect(escaped).toContain('&quot;'); // Quotes are escaped
       expect(escaped).not.toContain('<img'); // Original tag not present
-      expect(escaped).toBe(
-        '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;',
-      );
+      expect(escaped).toBe('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
     });
 
     it('should handle normal text without changes', () => {
@@ -63,7 +61,7 @@ describe('Email Templates', () => {
     });
 
     it('should handle decimal values', () => {
-      expect(formatRupiah(10500.50)).toBe('Rp 10.500,5');
+      expect(formatRupiah(10500.5)).toBe('Rp 10.500,5');
     });
   });
 
@@ -104,7 +102,7 @@ describe('Email Templates', () => {
 
     it('should generate valid HTML structure', () => {
       const html = buildReminderEmailHtml(baseParams);
-      
+
       expect(html).toContain('<!DOCTYPE html>');
       expect(html).toContain('<html lang="id">');
       expect(html).toContain('</html>');
@@ -112,7 +110,7 @@ describe('Email Templates', () => {
 
     it('should include all required content', () => {
       const html = buildReminderEmailHtml(baseParams);
-      
+
       expect(html).toContain('John Doe');
       expect(html).toContain('Netflix Premium');
       expect(html).toContain('Jane Host');
@@ -122,8 +120,10 @@ describe('Email Templates', () => {
 
     it('should include signed URL in button', () => {
       const html = buildReminderEmailHtml(baseParams);
-      
-      expect(html).toContain('href="https://api.splitpay.id/payments/confirm?token=abc123"');
+
+      expect(html).toContain(
+        'href="https://api.splitpay.id/payments/confirm?token=abc123"',
+      );
       expect(html).toContain('Sudah Bayar');
     });
 
@@ -132,7 +132,7 @@ describe('Email Templates', () => {
         ...baseParams,
         memberName: '<script>alert("XSS")</script>',
       });
-      
+
       expect(html).not.toContain('<script>');
       expect(html).toContain('&lt;script&gt;');
     });
@@ -142,7 +142,7 @@ describe('Email Templates', () => {
         ...baseParams,
         serviceName: '<img src=x onerror="alert(1)">',
       });
-      
+
       // Original tag should not be present
       expect(html).not.toContain('<img src=x onerror');
       // Escaped version should be present
@@ -187,7 +187,7 @@ describe('Email Templates', () => {
 
     it('should generate valid HTML structure', () => {
       const html = buildConfirmedEmailHtml(baseParams);
-      
+
       expect(html).toContain('<!DOCTYPE html>');
       expect(html).toContain('<html lang="id">');
       expect(html).toContain('</html>');
@@ -200,7 +200,7 @@ describe('Email Templates', () => {
 
     it('should show host name and member name', () => {
       const html = buildConfirmedEmailHtml(baseParams);
-      
+
       expect(html).toContain('Jane Host');
       expect(html).toContain('John Doe');
     });
@@ -215,7 +215,7 @@ describe('Email Templates', () => {
         ...baseParams,
         memberName: '<script>alert("XSS")</script>',
       });
-      
+
       expect(html).not.toContain('<script>');
       expect(html).toContain('&lt;script&gt;');
     });
@@ -240,7 +240,7 @@ describe('Email Templates', () => {
 
     it('should generate valid HTML structure', () => {
       const html = buildOverdueAlertHtml(baseParams);
-      
+
       expect(html).toContain('<!DOCTYPE html>');
       expect(html).toContain('<html lang="id">');
       expect(html).toContain('</html>');
@@ -258,7 +258,9 @@ describe('Email Templates', () => {
 
     it('should include confirm URL', () => {
       const html = buildOverdueAlertHtml(baseParams);
-      expect(html).toContain('href="https://api.splitpay.id/payments/confirm?token=abc123"');
+      expect(html).toContain(
+        'href="https://api.splitpay.id/payments/confirm?token=abc123"',
+      );
       expect(html).toContain('Konfirmasi Sekarang');
     });
 
@@ -273,7 +275,7 @@ describe('Email Templates', () => {
         ...baseParams,
         memberName: '<img src=x onerror="alert(1)">',
       });
-      
+
       // Original tag should not be present
       expect(html).not.toContain('<img src=x onerror');
       // Escaped version should be present
@@ -285,7 +287,7 @@ describe('Email Templates', () => {
   describe('XSS Protection Integration', () => {
     it('should prevent XSS in all user-provided fields', () => {
       const xssPayload = '<script>alert("XSS")</script>';
-      
+
       const reminderHtml = buildReminderEmailHtml({
         memberName: xssPayload,
         serviceName: xssPayload,
@@ -295,7 +297,7 @@ describe('Email Templates', () => {
         daysUntilDue: 3,
         confirmUrl: 'https://safe.url',
       });
-      
+
       // Count occurrences of escaped script tag
       const scriptCount = (reminderHtml.match(/&lt;script&gt;/g) || []).length;
       expect(scriptCount).toBeGreaterThan(0);
@@ -304,7 +306,7 @@ describe('Email Templates', () => {
 
     it('should prevent SQL injection patterns in templates', () => {
       const sqlPayload = "'; DROP TABLE users; --";
-      
+
       const html = buildReminderEmailHtml({
         memberName: sqlPayload,
         serviceName: 'Netflix',
@@ -314,7 +316,7 @@ describe('Email Templates', () => {
         daysUntilDue: 3,
         confirmUrl: 'https://safe.url',
       });
-      
+
       // Quotes should be escaped
       expect(html).toContain('&#039;');
       expect(html).not.toContain("'; DROP TABLE");
