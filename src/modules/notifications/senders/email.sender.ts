@@ -1,6 +1,4 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -16,71 +14,26 @@ import {
   buildConfirmedEmailHtml,
   buildOverdueAlertHtml,
 } from '../templates/email-templates.js';
-import {
-  QUEUE_NAMES,
-  NotificationJobType,
-  type NotificationJobData,
-  type PaymentReminderJob,
-  type PaymentConfirmedJob,
-  type OverdueAlertJob,
+import type {
+  PaymentReminderJob,
+  PaymentConfirmedJob,
+  OverdueAlertJob,
 } from '../queues/notification.queue.js';
 
-@Processor(QUEUE_NAMES.EMAIL)
-export class EmailWorker extends WorkerHost {
-  private readonly logger = new Logger(EmailWorker.name);
+@Injectable()
+export class EmailSender {
+  private readonly logger = new Logger(EmailSender.name);
 
   constructor(
     private readonly nodemailerProvider: NodemailerProvider,
     private readonly signedUrlService: SignedUrlService,
     @InjectRepository(NotificationLogEntity)
     private readonly notificationLogRepo: Repository<NotificationLogEntity>,
-  ) {
-    super();
-  }
-
-  async process(job: Job<NotificationJobData>): Promise<void> {
-    this.logger.log(
-      `Processing email job ${job.id}: ${job.data.type} for record ${job.data.recordId}`,
-    );
-
-    const { type } = job.data;
-
-    try {
-      switch (type) {
-        case NotificationJobType.PAYMENT_REMINDER:
-          await this.handlePaymentReminder(job.data);
-          break;
-
-        case NotificationJobType.PAYMENT_CONFIRMED:
-          await this.handlePaymentConfirmed(job.data);
-          break;
-
-        case NotificationJobType.OVERDUE_ALERT:
-          await this.handleOverdueAlert(job.data);
-          break;
-
-        case NotificationJobType.GRACE_EXPIRING:
-          // ponytail: Not implemented yet, skip gracefully
-          this.logger.warn(`Grace expiring notification not implemented yet`);
-          break;
-
-        default:
-          // ponytail: Type safety exhaustiveness check
-          const _exhaustive: never = type;
-          throw new Error(`Unknown job type: ${_exhaustive}`);
-      }
-    } catch (error) {
-      this.logger.error(
-        `Failed to process job ${job.id}: ${(error as Error).message}`,
-        error,
-      );
-      throw error; // Re-throw untuk BullMQ retry mechanism
-    }
-  }
+  ) {}
 
   // ─── PAYMENT REMINDER ─────────────────────────────────────────────────────
 
-  private async handlePaymentReminder(data: PaymentReminderJob): Promise<void> {
+  async handlePaymentReminder(data: PaymentReminderJob): Promise<void> {
     const {
       recordId,
       memberId,
@@ -94,10 +47,8 @@ export class EmailWorker extends WorkerHost {
       daysUntilDue,
     } = data;
 
-    // Generate signed URL untuk payment confirmation
     const confirmUrl = this.signedUrlService.generatePaymentConfirmUrl(recordId);
 
-    // Build email HTML
     const html = buildReminderEmailHtml({
       memberName,
       serviceName,
@@ -110,14 +61,12 @@ export class EmailWorker extends WorkerHost {
 
     const subject = `Reminder: Pembayaran ${serviceName} - ${daysUntilDue === 0 ? 'Jatuh Tempo Hari Ini' : daysUntilDue === 1 ? 'Besok' : `${daysUntilDue} Hari Lagi`}`;
 
-    // Send email via Resend
     const result = await this.nodemailerProvider.sendEmail({
       to: memberEmail,
       subject,
       html,
     });
 
-    // Log result to notification_logs table
     await this.logNotification({
       memberId,
       periodId,
@@ -137,15 +86,13 @@ export class EmailWorker extends WorkerHost {
     });
 
     if (!result.success) {
-      throw new Error(`Email send failed: ${result.error}`);
+      this.logger.error(`Email send failed: ${result.error}`);
     }
   }
 
   // ─── PAYMENT CONFIRMED ────────────────────────────────────────────────────
 
-  private async handlePaymentConfirmed(
-    data: PaymentConfirmedJob,
-  ): Promise<void> {
+  async handlePaymentConfirmed(data: PaymentConfirmedJob): Promise<void> {
     const {
       recordId,
       memberId,
@@ -158,7 +105,6 @@ export class EmailWorker extends WorkerHost {
       confirmedAt,
     } = data;
 
-    // Build email HTML untuk host
     const html = buildConfirmedEmailHtml({
       hostName,
       memberName,
@@ -169,14 +115,12 @@ export class EmailWorker extends WorkerHost {
 
     const subject = `✓ ${memberName} Sudah Bayar ${serviceName}`;
 
-    // Send email via Resend
     const result = await this.nodemailerProvider.sendEmail({
       to: hostEmail,
       subject,
       html,
     });
 
-    // Log result
     await this.logNotification({
       memberId,
       periodId,
@@ -196,13 +140,13 @@ export class EmailWorker extends WorkerHost {
     });
 
     if (!result.success) {
-      throw new Error(`Email send failed: ${result.error}`);
+      this.logger.error(`Email send failed: ${result.error}`);
     }
   }
 
   // ─── OVERDUE ALERT ────────────────────────────────────────────────────────
 
-  private async handleOverdueAlert(data: OverdueAlertJob): Promise<void> {
+  async handleOverdueAlert(data: OverdueAlertJob): Promise<void> {
     const {
       recordId,
       memberId,
@@ -216,10 +160,8 @@ export class EmailWorker extends WorkerHost {
       daysOverdue,
     } = data;
 
-    // Generate signed URL
     const confirmUrl = this.signedUrlService.generatePaymentConfirmUrl(recordId);
 
-    // Build email HTML
     const html = buildOverdueAlertHtml({
       memberName,
       serviceName,
@@ -232,14 +174,12 @@ export class EmailWorker extends WorkerHost {
 
     const subject = `⚠️ Pembayaran Terlambat: ${serviceName}`;
 
-    // Send email
     const result = await this.nodemailerProvider.sendEmail({
       to: memberEmail,
       subject,
       html,
     });
 
-    // Log result
     await this.logNotification({
       memberId,
       periodId,
@@ -260,7 +200,7 @@ export class EmailWorker extends WorkerHost {
     });
 
     if (!result.success) {
-      throw new Error(`Email send failed: ${result.error}`);
+      this.logger.error(`Email send failed: ${result.error}`);
     }
   }
 
@@ -272,7 +212,6 @@ export class EmailWorker extends WorkerHost {
     if (daysUntilDue === 3) return NotificationType.REMINDER_3D;
     if (daysUntilDue === 1) return NotificationType.REMINDER_1D;
     if (daysUntilDue === 0) return NotificationType.REMINDER_0D;
-    // Default to 3D if unknown
     return NotificationType.REMINDER_3D;
   }
 
@@ -289,7 +228,6 @@ export class EmailWorker extends WorkerHost {
         this.notificationLogRepo.create(params),
       );
     } catch (error) {
-      // ponytail: Logging failure is non-fatal, warn and continue
       this.logger.warn(
         `Failed to log notification: ${(error as Error).message}`,
       );

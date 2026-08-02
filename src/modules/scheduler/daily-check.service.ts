@@ -1,14 +1,14 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { PaymentRecordRepository } from '../../database/repositories/payment-record.repository.js';
 import { PaymentPeriodRepository } from '../../database/repositories/payment-period.repository.js';
 import { GroupRepository } from '../../database/repositories/group.repository.js';
 import { GroupMemberRepository } from '../../database/repositories/group-member.repository.js';
 import { BillingCycleService } from '../billing/billing-cycle.service.js';
-import { QUEUE_NAMES, NotificationJobType } from '../notifications/queues/notification.queue.js';
+import { EmailSender } from '../notifications/senders/email.sender.js';
+import { PushSender } from '../notifications/senders/push.sender.js';
+import { WhatsAppSender } from '../notifications/senders/whatsapp.sender.js';
+import { NotificationJobType } from '../notifications/queues/notification.queue.js';
 import type {
   PaymentReminderJob,
   OverdueAlertJob,
@@ -29,22 +29,18 @@ export class DailyCheckService {
     private readonly groupRepo: GroupRepository,
     private readonly memberRepo: GroupMemberRepository,
     private readonly billingService: BillingCycleService,
-    @InjectQueue(QUEUE_NAMES.EMAIL) private readonly emailQueue: Queue,
-    @InjectQueue(QUEUE_NAMES.PUSH) private readonly pushQueue: Queue,
-    @InjectQueue(QUEUE_NAMES.WHATSAPP) private readonly whatsappQueue: Queue,
+    private readonly emailSender: EmailSender,
+    private readonly pushSender: PushSender,
+    private readonly whatsappSender: WhatsAppSender,
     @Inject('REDIS_CLIENT') private readonly redis: Redis,
   ) {}
 
   /**
-   * Daily cron job at 07:00 WIB (Asia/Jakarta, UTC+7)
+   * Daily check triggered via Vercel Cron Endpoint
    * Runs payment reminders, overdue detection, and cycle generation
    */
-  @Cron('0 7 * * *', {
-    name: 'daily-payment-check',
-    timeZone: 'Asia/Jakarta',
-  })
-  async handleDailyCheck() {
-    this.logger.log('Starting daily payment check at 07:00 WIB');
+  async handleDailyCheck(): Promise<void> {
+    this.logger.log('Starting daily payment check');
 
     try {
       await Promise.allSettled([
@@ -66,7 +62,6 @@ export class DailyCheckService {
   async checkPaymentReminders(): Promise<void> {
     this.logger.log('Checking payment reminders...');
 
-    // Query all PENDING payments with relations loaded
     const pendingPayments = await this.paymentRepo.findByStatusWithRelations(PaymentStatus.PENDING);
     const filtered = pendingPayments.filter(p => p.period?.status === PeriodStatus.ACTIVE);
 
@@ -83,7 +78,6 @@ export class DailyCheckService {
         (dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
       );
 
-      // Only send reminders at T-3, T-1, T-0
       if (![3, 1, 0].includes(daysUntilDue)) {
         continue;
       }
@@ -91,7 +85,6 @@ export class DailyCheckService {
       const reminderType = `T-${daysUntilDue}`;
       const dedupKey = `notif:sent:${payment.id}:${reminderType}`;
 
-      // Check deduplication
       const alreadySent = await this.redis.get(dedupKey);
       if (alreadySent) {
         this.logger.debug(
@@ -104,10 +97,7 @@ export class DailyCheckService {
         `Sending ${reminderType} reminder for payment ${payment.id}`,
       );
 
-      // Enqueue to appropriate notification channels
       await this.enqueueNotifications(payment, daysUntilDue);
-
-      // Set dedup key with 25h TTL
       await this.redis.setex(dedupKey, 25 * 60 * 60, Date.now().toString());
     }
   }
@@ -118,7 +108,6 @@ export class DailyCheckService {
   async markOverdueAndAlert(): Promise<void> {
     this.logger.log('Checking for overdue payments...');
 
-    // Find all PENDING payments with relations loaded
     const pendingPayments = await this.paymentRepo.findByStatusWithRelations(PaymentStatus.PENDING);
 
     const today = new Date();
@@ -144,7 +133,6 @@ export class DailyCheckService {
 
     this.logger.log(`Marked ${overdueIds.length} payments as overdue`);
 
-    // Send OVERDUE_ALERT to members
     for (const id of overdueIds) {
       const fullPayment = await this.paymentRepo.findByIdWithRelations(id);
       if (!fullPayment || !fullPayment.member?.user) {
@@ -183,38 +171,29 @@ export class DailyCheckService {
 
   /**
    * Generate upcoming billing cycles for active groups
-   * Only for groups with no pending/active cycles and dueDay within next 7 days
    */
   async generateUpcomingCycles(): Promise<void> {
     this.logger.log('Generating upcoming billing cycles...');
 
-    // Query all active groups
     const activeGroups = await this.groupRepo.findActive();
-
     this.logger.log(`Found ${activeGroups.length} active groups`);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     for (const group of activeGroups) {
-      // Check if group already has a current (ACTIVE or UPCOMING) period
       const currentPeriod = await this.periodRepo.findCurrentByGroup(group.id);
-
       if (currentPeriod) {
         continue;
       }
 
-      // Check if dueDay is within next 7 days
       const dueDay = group.dueDay;
-      const currentDay = today.getDate();
       const currentMonth = today.getMonth();
       const currentYear = today.getFullYear();
 
-      // Calculate next due date
       let nextDueDate = new Date(currentYear, currentMonth, dueDay);
       nextDueDate.setHours(0, 0, 0, 0);
 
-      // If due day already passed this month, use next month
       if (nextDueDate <= today) {
         nextDueDate = new Date(currentYear, currentMonth + 1, dueDay);
         nextDueDate.setHours(0, 0, 0, 0);
@@ -224,7 +203,6 @@ export class DailyCheckService {
         (nextDueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
       );
 
-      // Only generate if due date is within next 7 days
       if (daysUntilDue > 7 || daysUntilDue < 0) {
         continue;
       }
@@ -244,10 +222,6 @@ export class DailyCheckService {
     }
   }
 
-  /**
-   * Enqueue notifications based on member preferences
-   * Handles PAYMENT_REMINDER jobs with fallback to email
-   */
   private async enqueueNotifications(
     payment: any,
     daysUntilDue: number,
@@ -278,11 +252,6 @@ export class DailyCheckService {
     await this.enqueueByPreference(member, reminderJob);
   }
 
-  /**
-   * Enqueue notification job to appropriate queues based on member preference
-   * Uses Promise.allSettled for resilience (one channel failure doesn't block others)
-   * Fallback: if NONE or no preference but has email → send email
-   */
   private async enqueueByPreference(
     member: any,
     job: PaymentReminderJob | OverdueAlertJob,
@@ -291,49 +260,60 @@ export class DailyCheckService {
       member.notificationPreference || NotificationPreference.BOTH;
     const hasEmail = !!member.user?.email;
 
-    const promises: Promise<any>[] = [];
+    const promises: Promise<void>[] = [];
+    const isReminder = job.type === NotificationJobType.PAYMENT_REMINDER;
 
     switch (preference) {
       case NotificationPreference.EMAIL:
         if (hasEmail) {
-          promises.push(this.emailQueue.add(job.type, job));
+          promises.push(
+            isReminder
+              ? this.emailSender.handlePaymentReminder(job as PaymentReminderJob)
+              : this.emailSender.handleOverdueAlert(job as OverdueAlertJob),
+          );
         }
         break;
 
       case NotificationPreference.PUSH:
-        promises.push(this.pushQueue.add(job.type, job));
+        promises.push(
+          isReminder
+            ? this.pushSender.handlePaymentReminder(job as PaymentReminderJob)
+            : this.pushSender.handleOverdueAlert(job as OverdueAlertJob),
+        );
         break;
 
       case NotificationPreference.BOTH:
         if (hasEmail) {
-          promises.push(this.emailQueue.add(job.type, job));
+          promises.push(
+            isReminder
+              ? this.emailSender.handlePaymentReminder(job as PaymentReminderJob)
+              : this.emailSender.handleOverdueAlert(job as OverdueAlertJob),
+          );
         }
-        promises.push(this.pushQueue.add(job.type, job));
+        promises.push(
+          isReminder
+            ? this.pushSender.handlePaymentReminder(job as PaymentReminderJob)
+            : this.pushSender.handleOverdueAlert(job as OverdueAlertJob),
+        );
         break;
 
       case NotificationPreference.NONE:
       default:
-        // Fallback: if no preference but has email, send email anyway
         if (hasEmail) {
-          this.logger.log(
-            `Fallback: sending email to member ${member.id} (preference: ${preference})`,
+          promises.push(
+            isReminder
+              ? this.emailSender.handlePaymentReminder(job as PaymentReminderJob)
+              : this.emailSender.handleOverdueAlert(job as OverdueAlertJob),
           );
-          promises.push(this.emailQueue.add(job.type, job));
         }
         break;
     }
 
-    // Use Promise.allSettled to handle partial failures
     const results = await Promise.allSettled(promises);
-
     const failed = results.filter((r) => r.status === 'rejected');
     if (failed.length > 0) {
       this.logger.error(
-        `Failed to enqueue ${failed.length}/${results.length} notifications for member ${member.id}`,
-      );
-    } else {
-      this.logger.debug(
-        `Successfully enqueued ${results.length} notifications for member ${member.id}`,
+        `Failed to send ${failed.length}/${results.length} notifications for member ${member.id}`,
       );
     }
   }

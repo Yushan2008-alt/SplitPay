@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import type { Queue } from 'bullmq';
-import { getQueueToken } from '@nestjs/bullmq';
+
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { generateSignedToken } from '../../src/common/utils/crypto.util.js';
@@ -11,7 +10,7 @@ import { PaymentRecordRepository } from '../../src/database/repositories/payment
 describe('Payments E2E', () => {
   let app: INestApplication;
   let recordRepo: PaymentRecordRepository;
-  let notifQueue: Queue;
+
   let hostAccessToken: string;
   let payerAccessToken: string;
   let groupId: string;
@@ -36,7 +35,7 @@ describe('Payments E2E', () => {
     await app.init();
 
     recordRepo = moduleFixture.get<PaymentRecordRepository>(PaymentRecordRepository);
-    notifQueue = moduleFixture.get<Queue>(getQueueToken('payment-notifications'));
+
 
     // Setup: Create test users, group, and billing cycle
     // (In real test, use proper auth flow)
@@ -196,7 +195,7 @@ describe('Payments E2E', () => {
         .set('Authorization', `Bearer ${hostAccessToken}`)
         .expect(200);
 
-      expect(response.body.status).toBe(PaymentStatus.WAIVED);
+      expect(response.body.status).toBe('WAIVED');
       expect(response.body.confirmedBy).toBe('host');
     });
 
@@ -214,7 +213,7 @@ describe('Payments E2E', () => {
         .set('Authorization', `Bearer ${hostAccessToken}`)
         .expect(200);
 
-      expect(response.body.status).toBe(PaymentStatus.WAIVED);
+      expect(response.body.status).toBe('WAIVED');
     });
   });
 

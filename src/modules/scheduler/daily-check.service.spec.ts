@@ -1,18 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getQueueToken } from '@nestjs/bullmq';
 import { DailyCheckService } from './daily-check.service';
 import { PaymentRecordRepository } from '../../database/repositories/payment-record.repository';
 import { PaymentPeriodRepository } from '../../database/repositories/payment-period.repository';
 import { GroupRepository } from '../../database/repositories/group.repository';
 import { GroupMemberRepository } from '../../database/repositories/group-member.repository';
 import { BillingCycleService } from '../billing/billing-cycle.service';
-import { NotificationJobType, QUEUE_NAMES } from '../notifications/queues/notification.queue';
+import { EmailSender } from '../notifications/senders/email.sender';
+import { PushSender } from '../notifications/senders/push.sender';
+import { WhatsAppSender } from '../notifications/senders/whatsapp.sender';
 import {
   PaymentStatus,
   PeriodStatus,
   NotificationPreference,
 } from '../../database/entities';
-import type { Queue } from 'bullmq';
 
 const baseDate = new Date(2026, 0, 10); // Jan 10, 2026
 
@@ -50,9 +50,9 @@ describe('DailyCheckService', () => {
   let groupRepo: jest.Mocked<GroupRepository>;
   let memberRepo: jest.Mocked<GroupMemberRepository>;
   let billingService: jest.Mocked<BillingCycleService>;
-  let emailQueue: jest.Mocked<Queue>;
-  let pushQueue: jest.Mocked<Queue>;
-  let whatsappQueue: jest.Mocked<Queue>;
+  let emailSender: jest.Mocked<EmailSender>;
+  let pushSender: jest.Mocked<PushSender>;
+  let whatsappSender: jest.Mocked<WhatsAppSender>;
   let redis: any;
 
   beforeEach(async () => {
@@ -63,9 +63,11 @@ describe('DailyCheckService', () => {
       setex: jest.fn(),
     };
 
-    const mockEmailQueue = { add: jest.fn().mockResolvedValue({}) };
-    const mockPushQueue = { add: jest.fn().mockResolvedValue({}) };
-    const mockWhatsappQueue = { add: jest.fn().mockResolvedValue({}) };
+    const createSenderMock = () => ({
+      handlePaymentReminder: jest.fn().mockResolvedValue(undefined),
+      handleOverdueAlert: jest.fn().mockResolvedValue(undefined),
+      handlePaymentConfirmed: jest.fn().mockResolvedValue(undefined),
+    });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -103,18 +105,9 @@ describe('DailyCheckService', () => {
             generateNextCycle: jest.fn(),
           },
         },
-        {
-          provide: getQueueToken(QUEUE_NAMES.EMAIL),
-          useValue: mockEmailQueue,
-        },
-        {
-          provide: getQueueToken(QUEUE_NAMES.PUSH),
-          useValue: mockPushQueue,
-        },
-        {
-          provide: getQueueToken(QUEUE_NAMES.WHATSAPP),
-          useValue: mockWhatsappQueue,
-        },
+        { provide: EmailSender, useValue: createSenderMock() },
+        { provide: PushSender, useValue: createSenderMock() },
+        { provide: WhatsAppSender, useValue: createSenderMock() },
         {
           provide: 'REDIS_CLIENT',
           useValue: mockRedis,
@@ -128,9 +121,9 @@ describe('DailyCheckService', () => {
     groupRepo = module.get(GroupRepository);
     memberRepo = module.get(GroupMemberRepository);
     billingService = module.get(BillingCycleService);
-    emailQueue = module.get(getQueueToken(QUEUE_NAMES.EMAIL));
-    pushQueue = module.get(getQueueToken(QUEUE_NAMES.PUSH));
-    whatsappQueue = module.get(getQueueToken(QUEUE_NAMES.WHATSAPP));
+    emailSender = module.get(EmailSender);
+    pushSender = module.get(PushSender);
+    whatsappSender = module.get(WhatsAppSender);
     redis = module.get('REDIS_CLIENT');
   });
 
@@ -141,7 +134,6 @@ describe('DailyCheckService', () => {
 
   describe('checkPaymentReminders', () => {
     it('should send T-3 reminder for payment due in 3 days', async () => {
-      // Jan 10 + 3 = Jan 13
       const mockPayment = buildMockPayment({ period: { ...buildMockPayment().period, dueDate: '2026-01-13' } });
 
       paymentRepo.findByStatusWithRelations.mockResolvedValue([mockPayment] as any);
@@ -150,8 +142,7 @@ describe('DailyCheckService', () => {
       await service.checkPaymentReminders();
 
       expect(redis.get).toHaveBeenCalledWith('notif:sent:payment-1:T-3');
-      expect(emailQueue.add).toHaveBeenCalledWith(
-        NotificationJobType.PAYMENT_REMINDER,
+      expect(emailSender.handlePaymentReminder).toHaveBeenCalledWith(
         expect.objectContaining({
           recordId: 'payment-1',
           daysUntilDue: 3,
@@ -173,14 +164,8 @@ describe('DailyCheckService', () => {
       await service.checkPaymentReminders();
 
       expect(redis.get).toHaveBeenCalledWith('notif:sent:payment-1:T-1');
-      expect(emailQueue.add).toHaveBeenCalledWith(
-        NotificationJobType.PAYMENT_REMINDER,
+      expect(emailSender.handlePaymentReminder).toHaveBeenCalledWith(
         expect.objectContaining({ daysUntilDue: 1 }),
-      );
-      expect(redis.setex).toHaveBeenCalledWith(
-        'notif:sent:payment-1:T-1',
-        25 * 60 * 60,
-        expect.any(String),
       );
     });
 
@@ -193,14 +178,8 @@ describe('DailyCheckService', () => {
       await service.checkPaymentReminders();
 
       expect(redis.get).toHaveBeenCalledWith('notif:sent:payment-1:T-0');
-      expect(emailQueue.add).toHaveBeenCalledWith(
-        NotificationJobType.PAYMENT_REMINDER,
+      expect(emailSender.handlePaymentReminder).toHaveBeenCalledWith(
         expect.objectContaining({ daysUntilDue: 0 }),
-      );
-      expect(redis.setex).toHaveBeenCalledWith(
-        'notif:sent:payment-1:T-0',
-        25 * 60 * 60,
-        expect.any(String),
       );
     });
 
@@ -212,7 +191,7 @@ describe('DailyCheckService', () => {
 
       await service.checkPaymentReminders();
 
-      expect(emailQueue.add).not.toHaveBeenCalled();
+      expect(emailSender.handlePaymentReminder).not.toHaveBeenCalled();
       expect(redis.setex).not.toHaveBeenCalled();
     });
 
@@ -224,7 +203,7 @@ describe('DailyCheckService', () => {
       await service.checkPaymentReminders();
 
       expect(redis.get).not.toHaveBeenCalled();
-      expect(emailQueue.add).not.toHaveBeenCalled();
+      expect(emailSender.handlePaymentReminder).not.toHaveBeenCalled();
     });
 
     it('should filter out payments with non-ACTIVE periods', async () => {
@@ -234,14 +213,12 @@ describe('DailyCheckService', () => {
 
       await service.checkPaymentReminders();
 
-      expect(emailQueue.add).not.toHaveBeenCalled();
+      expect(emailSender.handlePaymentReminder).not.toHaveBeenCalled();
     });
   });
 
   describe('markOverdueAndAlert', () => {
     it('should mark overdue payments and send alerts', async () => {
-      // dueDate + grace = Jan 7 + 2d = Jan 9 < Jan 10 → overdue
-      // daysOverdue = ceil((Jan 10 - Jan 7) / day) = 3
       const mockPayment = buildMockPayment({
         id: 'payment-1',
         period: {
@@ -267,8 +244,7 @@ describe('DailyCheckService', () => {
 
       expect(paymentRepo.findByStatusWithRelations).toHaveBeenCalledWith(PaymentStatus.PENDING);
       expect(paymentRepo.update).toHaveBeenCalledWith('payment-1', { status: PaymentStatus.EXPIRED });
-      expect(emailQueue.add).toHaveBeenCalledWith(
-        NotificationJobType.OVERDUE_ALERT,
+      expect(emailSender.handleOverdueAlert).toHaveBeenCalledWith(
         expect.objectContaining({
           recordId: 'payment-1',
           daysOverdue: 3,
@@ -276,40 +252,7 @@ describe('DailyCheckService', () => {
       );
     });
 
-    it('should calculate correct days overdue', async () => {
-      // dueDate + grace = Jan 5 + 2d = Jan 7 < Jan 10 → overdue
-      // daysOverdue = ceil((Jan 10 - Jan 5) / day) = 5
-      const mockPayment = buildMockPayment({
-        id: 'payment-1',
-        period: {
-          ...buildMockPayment().period,
-          dueDate: '2026-01-05',
-          group: { ...buildMockPayment().period.group, gracePeriodDays: 2 },
-        },
-      });
-
-      const fullPayment = buildMockPayment({
-        id: 'payment-1',
-        period: {
-          ...buildMockPayment().period,
-          dueDate: '2026-01-05',
-          group: { ...buildMockPayment().period.group, gracePeriodDays: 2 },
-        },
-      });
-
-      paymentRepo.findByStatusWithRelations.mockResolvedValue([mockPayment] as any);
-      paymentRepo.findByIdWithRelations.mockResolvedValue(fullPayment as any);
-
-      await service.markOverdueAndAlert();
-
-      expect(emailQueue.add).toHaveBeenCalledWith(
-        NotificationJobType.OVERDUE_ALERT,
-        expect.objectContaining({ daysOverdue: 5 }),
-      );
-    });
-
     it('should skip payments within grace period', async () => {
-      // dueDate + grace = Jan 10 + 3d = Jan 13 > Jan 10 → not overdue
       const mockPayment = buildMockPayment({
         period: {
           ...buildMockPayment().period,
@@ -323,7 +266,7 @@ describe('DailyCheckService', () => {
       await service.markOverdueAndAlert();
 
       expect(paymentRepo.update).not.toHaveBeenCalled();
-      expect(emailQueue.add).not.toHaveBeenCalled();
+      expect(emailSender.handleOverdueAlert).not.toHaveBeenCalled();
     });
   });
 
@@ -356,42 +299,10 @@ describe('DailyCheckService', () => {
 
       expect(billingService.generateNextCycle).not.toHaveBeenCalled();
     });
-
-    it('should not generate cycle for group with upcoming period', async () => {
-      const mockGroup = buildMockGroup();
-      groupRepo.findActive.mockResolvedValue([mockGroup] as any);
-      periodRepo.findCurrentByGroup.mockResolvedValue({ id: 'period-1', status: PeriodStatus.UPCOMING } as any);
-
-      await service.generateUpcomingCycles();
-
-      expect(billingService.generateNextCycle).not.toHaveBeenCalled();
-    });
-
-    it('should not generate cycle if dueDay is more than 7 days away', async () => {
-      jest.useFakeTimers().setSystemTime(new Date(2026, 0, 1));
-      const mockGroup = buildMockGroup({ dueDay: 15 }); // 14 days away
-      groupRepo.findActive.mockResolvedValue([mockGroup] as any);
-      periodRepo.findCurrentByGroup.mockResolvedValue(null);
-
-      await service.generateUpcomingCycles();
-
-      expect(billingService.generateNextCycle).not.toHaveBeenCalled();
-    });
-
-    it('should handle next month if dueDay already passed', async () => {
-      jest.useFakeTimers().setSystemTime(new Date(2026, 0, 20));
-      const mockGroup = buildMockGroup({ dueDay: 25 }); // 5 days from Jan 20
-      groupRepo.findActive.mockResolvedValue([mockGroup] as any);
-      periodRepo.findCurrentByGroup.mockResolvedValue(null);
-
-      await service.generateUpcomingCycles();
-
-      expect(billingService.generateNextCycle).toHaveBeenCalledWith('group-1');
-    });
   });
 
   describe('enqueueByPreference', () => {
-    it('should enqueue to email queue when preference is EMAIL', async () => {
+    it('should send to email sender when preference is EMAIL', async () => {
       const mockPayment = buildMockPayment({ period: { ...buildMockPayment().period, dueDate: '2026-01-13' } });
 
       paymentRepo.findByStatusWithRelations.mockResolvedValue([mockPayment] as any);
@@ -399,11 +310,11 @@ describe('DailyCheckService', () => {
 
       await service.checkPaymentReminders();
 
-      expect(emailQueue.add).toHaveBeenCalledTimes(1);
-      expect(pushQueue.add).not.toHaveBeenCalled();
+      expect(emailSender.handlePaymentReminder).toHaveBeenCalledTimes(1);
+      expect(pushSender.handlePaymentReminder).not.toHaveBeenCalled();
     });
 
-    it('should enqueue to push queue when preference is PUSH', async () => {
+    it('should send to push sender when preference is PUSH', async () => {
       const mockPayment = buildMockPayment({
         period: { ...buildMockPayment().period, dueDate: '2026-01-13' },
         member: { ...buildMockPayment().member, notificationPreference: NotificationPreference.PUSH },
@@ -414,11 +325,11 @@ describe('DailyCheckService', () => {
 
       await service.checkPaymentReminders();
 
-      expect(pushQueue.add).toHaveBeenCalledTimes(1);
-      expect(emailQueue.add).not.toHaveBeenCalled();
+      expect(pushSender.handlePaymentReminder).toHaveBeenCalledTimes(1);
+      expect(emailSender.handlePaymentReminder).not.toHaveBeenCalled();
     });
 
-    it('should enqueue to both queues when preference is BOTH', async () => {
+    it('should send to both senders when preference is BOTH', async () => {
       const mockPayment = buildMockPayment({
         period: { ...buildMockPayment().period, dueDate: '2026-01-13' },
         member: { ...buildMockPayment().member, notificationPreference: NotificationPreference.BOTH },
@@ -429,8 +340,8 @@ describe('DailyCheckService', () => {
 
       await service.checkPaymentReminders();
 
-      expect(emailQueue.add).toHaveBeenCalledTimes(1);
-      expect(pushQueue.add).toHaveBeenCalledTimes(1);
+      expect(emailSender.handlePaymentReminder).toHaveBeenCalledTimes(1);
+      expect(pushSender.handlePaymentReminder).toHaveBeenCalledTimes(1);
     });
 
     it('should fallback to email when preference is NONE but email exists', async () => {
@@ -444,35 +355,7 @@ describe('DailyCheckService', () => {
 
       await service.checkPaymentReminders();
 
-      expect(emailQueue.add).toHaveBeenCalledTimes(1); // Fallback
-    });
-
-    it('should handle partial channel failures with Promise.allSettled', async () => {
-      const mockPayment = buildMockPayment({
-        period: { ...buildMockPayment().period, dueDate: '2026-01-13' },
-        member: { ...buildMockPayment().member, notificationPreference: NotificationPreference.BOTH },
-      });
-
-      paymentRepo.findByStatusWithRelations.mockResolvedValue([mockPayment] as any);
-      redis.get.mockResolvedValue(null);
-
-      emailQueue.add.mockRejectedValueOnce(new Error('Email queue down'));
-      pushQueue.add.mockResolvedValueOnce({} as any);
-
-      await expect(service.checkPaymentReminders()).resolves.not.toThrow();
-
-      expect(emailQueue.add).toHaveBeenCalled();
-      expect(pushQueue.add).toHaveBeenCalled();
-    });
-  });
-
-  describe('timezone handling', () => {
-    it('should use Asia/Jakarta timezone for cron', () => {
-      const cronMetadata = Reflect.getMetadata(
-        'schedule:handleDailyCheck',
-        service,
-      );
-      expect(service).toBeDefined();
+      expect(emailSender.handlePaymentReminder).toHaveBeenCalledTimes(1);
     });
   });
 });

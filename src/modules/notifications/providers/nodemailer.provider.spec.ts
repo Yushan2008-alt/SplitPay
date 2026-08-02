@@ -19,11 +19,11 @@ describe('NodemailerProvider', () => {
 
     const mockConfigService = {
       get: jest.fn((key: string) => {
-        if (key === 'SMTP_HOST') return 'smtp.example.com';
-        if (key === 'SMTP_PORT') return 587;
-        if (key === 'SMTP_USER') return 'user@example.com';
-        if (key === 'SMTP_PASS') return 'secret';
-        if (key === 'MAIL_FROM') return 'noreply@splitpay.id';
+        if (key === 'mail.smtpHost') return 'smtp.example.com';
+        if (key === 'mail.smtpPort') return 587;
+        if (key === 'mail.smtpUser') return 'user@example.com';
+        if (key === 'mail.smtpPass') return 'secret';
+        if (key === 'mail.from') return 'noreply@splitpay.id';
         return null;
       }),
     };
@@ -51,8 +51,8 @@ describe('NodemailerProvider', () => {
 
     it('should handle missing SMTP_HOST gracefully', () => {
       configService.get.mockImplementation((key: string) => {
-        if (key === 'SMTP_HOST') return null;
-        if (key === 'MAIL_FROM') return 'noreply@splitpay.id';
+        if (key === 'mail.smtpHost') return null;
+        if (key === 'mail.from') return 'noreply@splitpay.id';
         return null;
       });
 
@@ -62,9 +62,10 @@ describe('NodemailerProvider', () => {
 
     it('should use fallback email if MAIL_FROM not configured', () => {
       configService.get.mockImplementation((key: string) => {
-        if (key === 'SMTP_HOST') return 'smtp.example.com';
-        if (key === 'MAIL_FROM') return null;
-        if (key === 'RESEND_FROM_EMAIL') return null;
+        if (key === 'mail.smtpHost') return 'smtp.example.com';
+        if (key === 'mail.smtpUser') return 'user@example.com';
+        if (key === 'mail.smtpPass') return 'secret';
+        if (key === 'mail.from') return null;
         return null;
       });
 
@@ -77,8 +78,9 @@ describe('NodemailerProvider', () => {
   describe('sendEmail', () => {
     it('should return success: true in dev mode (no SMTP_HOST)', async () => {
       configService.get.mockImplementation((key: string) => {
-        if (key === 'SMTP_HOST') return null;
-        return 'noreply@splitpay.id';
+        if (key === 'mail.smtpHost') return null;
+        if (key === 'mail.from') return 'noreply@splitpay.id';
+        return null;
       });
 
       const testProvider = new NodemailerProvider(configService as any);

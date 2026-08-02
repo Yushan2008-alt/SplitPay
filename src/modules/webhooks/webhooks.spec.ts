@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
-import { DataSource, Repository } from 'typeorm';
-import { GatewayProvider, PaymentStatus, GroupEntity } from '../../database/entities/index.js';
+import { DataSource } from 'typeorm';
+import { GatewayProvider, PaymentStatus } from '../../database/entities/index.js';
 import { PaymentRecordEntity } from '../../database/entities/payment-record.entity.js';
 import { PaymentWebhookLogEntity } from '../../database/entities/payment-webhook-log.entity.js';
 import { PaymentWebhookLogRepository } from '../../database/repositories/payment-webhook-log.repository.js';
@@ -11,8 +10,6 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { PaymentGatewayFactory } from '../payment-gateway/payment-gateway.factory.js';
 import { WebhooksService } from './webhooks.service.js';
 import { WebhooksController } from './webhooks.controller.js';
-import { WebhooksWorker } from './webhooks.worker.js';
-import { PAYMENT_WEBHOOK_QUEUE } from './payment-webhook.queue.js';
 import type { PaymentGatewayService, NormalizedWebhookEvent } from '../payment-gateway/payment-gateway.interface.js';
 
 const mockGateway: PaymentGatewayService = {
@@ -39,7 +36,6 @@ describe('WebhooksService', () => {
   let gatewayFactory: jest.Mocked<PaymentGatewayFactory>;
   let groupRepo: jest.Mocked<GroupRepository>;
   let memberRepo: jest.Mocked<GroupMemberRepository>;
-  let paymentRecordRepo: jest.Mocked<Repository<PaymentRecordEntity>>;
 
   const mockRecord = {
     id: 'rec-123',
@@ -112,7 +108,6 @@ describe('WebhooksService', () => {
     gatewayFactory = module.get(PaymentGatewayFactory);
     groupRepo = module.get(GroupRepository);
     memberRepo = module.get(GroupMemberRepository);
-    paymentRecordRepo = module.get('PaymentRecordEntityRepository');
   });
 
   describe('logIncomingWebhook', () => {
@@ -139,14 +134,13 @@ describe('WebhooksService', () => {
 
 describe('WebhooksController', () => {
   let controller: WebhooksController;
-  let webhookQueue: { add: jest.Mock };
   let gatewayFactory: jest.Mocked<PaymentGatewayFactory>;
   let webhooksService: jest.Mocked<WebhooksService>;
 
   beforeEach(async () => {
-    webhookQueue = { add: jest.fn() };
     const mockWebhooksService = {
       logIncomingWebhook: jest.fn().mockResolvedValue({ id: 'log-123' }),
+      processWebhook: jest.fn().mockResolvedValue(undefined),
     };
     const mockGatewayFactory = {
       getGateway: jest.fn().mockReturnValue(mockGateway),
@@ -157,7 +151,6 @@ describe('WebhooksController', () => {
       providers: [
         { provide: WebhooksService, useValue: mockWebhooksService },
         { provide: PaymentGatewayFactory, useValue: mockGatewayFactory },
-        { provide: 'BullQueue_' + PAYMENT_WEBHOOK_QUEUE, useValue: webhookQueue },
       ],
     }).compile();
 
@@ -167,16 +160,18 @@ describe('WebhooksController', () => {
   });
 
   it('should return { received: true } for valid webhook', async () => {
+    mockGateway.verifyWebhookSignature = jest.fn().mockReturnValue(true);
     const result = await controller.handleMidtrans(
       { 'x-midtrans-signature': 'valid' },
       { order_id: 'rec-123', transaction_status: 'settlement', gross_amount: '10000' },
     );
 
     expect(result).toEqual({ received: true });
-    expect(webhookQueue.add).toHaveBeenCalled();
+    // processWebhook called directly now (no queue)
+    expect(webhooksService.processWebhook).toHaveBeenCalled();
   });
 
-  it('should log webhook even when signature is invalid', async () => {
+  it('should log webhook even when signature is invalid (no processWebhook)', async () => {
     mockGateway.verifyWebhookSignature = jest.fn().mockReturnValue(false);
 
     await controller.handleMidtrans(
@@ -187,7 +182,7 @@ describe('WebhooksController', () => {
     expect(webhooksService.logIncomingWebhook).toHaveBeenCalledWith(
       expect.objectContaining({ signatureValid: false }),
     );
-    expect(webhookQueue.add).not.toHaveBeenCalled();
+    expect(webhooksService.processWebhook).not.toHaveBeenCalled();
   });
 
   it('should handle Xendit webhook', async () => {
@@ -204,44 +199,5 @@ describe('WebhooksController', () => {
     );
 
     expect(result).toEqual({ received: true });
-  });
-});
-
-describe('WebhooksWorker', () => {
-  let worker: WebhooksWorker;
-  let webhooksService: jest.Mocked<WebhooksService>;
-
-  beforeEach(async () => {
-    const mockWebhooksService = {
-      processWebhook: jest.fn(),
-    };
-
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        WebhooksWorker,
-        { provide: WebhooksService, useValue: mockWebhooksService },
-      ],
-    }).compile();
-
-    worker = module.get(WebhooksWorker);
-    webhooksService = module.get(WebhooksService);
-  });
-
-  it('should delegate to webhooksService.processWebhook', async () => {
-    const job = {
-      data: {
-        provider: 'midtrans',
-        rawBody: '{}',
-        headers: {},
-        webhookLogId: 'log-123',
-      },
-    } as any;
-
-    await worker.process(job);
-    expect(webhooksService.processWebhook).toHaveBeenCalledWith({
-      provider: GatewayProvider.MIDTRANS,
-      rawBody: '{}',
-      webhookLogId: 'log-123',
-    });
   });
 });

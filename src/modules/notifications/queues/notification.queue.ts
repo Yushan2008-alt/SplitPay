@@ -1,15 +1,4 @@
-// Queue definitions untuk notification system
-// Defines job types, data interfaces, and default options
-
-import type { JobsOptions } from 'bullmq';
-
-// ─── QUEUE NAMES ──────────────────────────────────────────────────────────
-
-export const QUEUE_NAMES = {
-  EMAIL: 'notification-email',
-  PUSH: 'notification-push',
-  WHATSAPP: 'notification-whatsapp',
-} as const;
+// Data interfaces for notification system
 
 // ─── JOB TYPES ────────────────────────────────────────────────────────────
 
@@ -90,54 +79,3 @@ export type NotificationJobData =
   | PaymentConfirmedJob
   | OverdueAlertJob
   | GraceExpiringJob;
-
-// ─── DEFAULT JOB OPTIONS ──────────────────────────────────────────────────
-
-/**
- * Default options untuk notification jobs.
- * - attempts: 3-5 retries depending on job type
- * - backoff: exponential (2^attempt * 1000ms)
- * - removeOnComplete: keep last 100 completed jobs
- * - removeOnFail: keep last 500 failed jobs for debugging
- */
-export const DEFAULT_JOB_OPTIONS: Record<
-  NotificationJobType,
-  JobsOptions
-> = {
-  [NotificationJobType.PAYMENT_REMINDER]: {
-    attempts: 3,
-    backoff: {
-      type: 'exponential',
-      delay: 1000,
-    },
-    removeOnComplete: 100,
-    removeOnFail: 500,
-  },
-  [NotificationJobType.PAYMENT_CONFIRMED]: {
-    attempts: 3,
-    backoff: {
-      type: 'exponential',
-      delay: 1000,
-    },
-    removeOnComplete: 100,
-    removeOnFail: 500,
-  },
-  [NotificationJobType.OVERDUE_ALERT]: {
-    attempts: 5, // Higher attempts for critical alerts
-    backoff: {
-      type: 'exponential',
-      delay: 2000, // Longer backoff for overdue alerts
-    },
-    removeOnComplete: 100,
-    removeOnFail: 500,
-  },
-  [NotificationJobType.GRACE_EXPIRING]: {
-    attempts: 5,
-    backoff: {
-      type: 'exponential',
-      delay: 2000,
-    },
-    removeOnComplete: 100,
-    removeOnFail: 500,
-  },
-};

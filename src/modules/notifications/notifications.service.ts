@@ -1,10 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+import { EmailSender } from './senders/email.sender.js';
+import { PushSender } from './senders/push.sender.js';
+import { WhatsAppSender } from './senders/whatsapp.sender.js';
 import {
-  QUEUE_NAMES,
   NotificationJobType,
-  DEFAULT_JOB_OPTIONS,
   type PaymentReminderJob,
   type PaymentConfirmedJob,
   type OverdueAlertJob,
@@ -15,9 +14,9 @@ export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
 
   constructor(
-    @InjectQueue(QUEUE_NAMES.EMAIL) private readonly emailQueue: Queue,
-    @InjectQueue(QUEUE_NAMES.PUSH) private readonly pushQueue: Queue,
-    @InjectQueue(QUEUE_NAMES.WHATSAPP) private readonly whatsappQueue: Queue,
+    private readonly emailSender: EmailSender,
+    private readonly pushSender: PushSender,
+    private readonly whatsappSender: WhatsAppSender,
   ) {}
 
   // ─── PAYMENT REMINDER ─────────────────────────────────────────────────────
@@ -48,32 +47,22 @@ export class NotificationsService {
     const wantsPush = notificationPreference === 'push' || notificationPreference === 'both';
     const wantsEmail = notificationPreference === 'email' || notificationPreference === 'both';
 
+    const promises: Promise<void>[] = [];
+
     if (wantsEmail) {
-      await this.emailQueue.add(
-        NotificationJobType.PAYMENT_REMINDER,
-        job,
-        DEFAULT_JOB_OPTIONS[NotificationJobType.PAYMENT_REMINDER],
-      );
-      this.logger.log(`Enqueued payment reminder email for record ${params.recordId}`);
+      promises.push(this.emailSender.handlePaymentReminder(job));
     }
 
     if (wantsPush) {
-      await this.pushQueue.add(
-        NotificationJobType.PAYMENT_REMINDER,
-        job,
-        DEFAULT_JOB_OPTIONS[NotificationJobType.PAYMENT_REMINDER],
-      );
-      this.logger.log(`Enqueued payment reminder push for record ${params.recordId}`);
+      promises.push(this.pushSender.handlePaymentReminder(job));
     }
 
     if (memberPhone) {
-      await this.whatsappQueue.add(
-        NotificationJobType.PAYMENT_REMINDER,
-        job,
-        DEFAULT_JOB_OPTIONS[NotificationJobType.PAYMENT_REMINDER],
-      );
-      this.logger.log(`Enqueued payment reminder WhatsApp for record ${params.recordId}`);
+      promises.push(this.whatsappSender.handlePaymentReminder(job));
     }
+
+    await Promise.allSettled(promises);
+    this.logger.log(`Sent payment reminder for record ${params.recordId}`);
   }
 
   // ─── PAYMENT CONFIRMED ────────────────────────────────────────────────────
@@ -99,28 +88,17 @@ export class NotificationsService {
       hostPhone: hostPhone ?? '',
     };
 
-    await this.emailQueue.add(
-      NotificationJobType.PAYMENT_CONFIRMED,
-      job,
-      DEFAULT_JOB_OPTIONS[NotificationJobType.PAYMENT_CONFIRMED],
-    );
-    this.logger.log(`Enqueued payment confirmed email for record ${params.recordId}`);
-
-    await this.pushQueue.add(
-      NotificationJobType.PAYMENT_CONFIRMED,
-      job,
-      DEFAULT_JOB_OPTIONS[NotificationJobType.PAYMENT_CONFIRMED],
-    );
-    this.logger.log(`Enqueued payment confirmed push for record ${params.recordId}`);
+    const promises: Promise<void>[] = [
+      this.emailSender.handlePaymentConfirmed(job),
+      this.pushSender.handlePaymentConfirmed(job),
+    ];
 
     if (hostPhone) {
-      await this.whatsappQueue.add(
-        NotificationJobType.PAYMENT_CONFIRMED,
-        job,
-        DEFAULT_JOB_OPTIONS[NotificationJobType.PAYMENT_CONFIRMED],
-      );
-      this.logger.log(`Enqueued payment confirmed WhatsApp for record ${params.recordId}`);
+      promises.push(this.whatsappSender.handlePaymentConfirmed(job));
     }
+
+    await Promise.allSettled(promises);
+    this.logger.log(`Sent payment confirmed notification for record ${params.recordId}`);
   }
 
   // ─── OVERDUE ALERT ────────────────────────────────────────────────────────
@@ -151,32 +129,22 @@ export class NotificationsService {
     const wantsPush = notificationPreference === 'push' || notificationPreference === 'both';
     const wantsEmail = notificationPreference === 'email' || notificationPreference === 'both';
 
+    const promises: Promise<void>[] = [];
+
     if (wantsEmail) {
-      await this.emailQueue.add(
-        NotificationJobType.OVERDUE_ALERT,
-        job,
-        DEFAULT_JOB_OPTIONS[NotificationJobType.OVERDUE_ALERT],
-      );
-      this.logger.log(`Enqueued overdue alert email for record ${params.recordId}`);
+      promises.push(this.emailSender.handleOverdueAlert(job));
     }
 
     if (wantsPush) {
-      await this.pushQueue.add(
-        NotificationJobType.OVERDUE_ALERT,
-        job,
-        DEFAULT_JOB_OPTIONS[NotificationJobType.OVERDUE_ALERT],
-      );
-      this.logger.log(`Enqueued overdue alert push for record ${params.recordId}`);
+      promises.push(this.pushSender.handleOverdueAlert(job));
     }
 
     if (memberPhone) {
-      await this.whatsappQueue.add(
-        NotificationJobType.OVERDUE_ALERT,
-        job,
-        DEFAULT_JOB_OPTIONS[NotificationJobType.OVERDUE_ALERT],
-      );
-      this.logger.log(`Enqueued overdue alert WhatsApp for record ${params.recordId}`);
+      promises.push(this.whatsappSender.handleOverdueAlert(job));
     }
+
+    await Promise.allSettled(promises);
+    this.logger.log(`Sent overdue alert for record ${params.recordId}`);
   }
 
   // ─── BULK OPERATIONS ──────────────────────────────────────────────────────
@@ -194,7 +162,7 @@ export class NotificationsService {
       } catch (error) {
         failed++;
         this.logger.error(
-          `Failed to enqueue reminder for record ${reminder.recordId}: ${(error as Error).message}`,
+          `Failed to send reminder for record ${reminder.recordId}: ${(error as Error).message}`,
         );
       }
     }

@@ -32,10 +32,7 @@ async function bootstrap() {
   app.enableCors({
     origin: function (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
       if (!origin) return callback(null, true);
-      const allowed = [
-        ...(process.env.FRONTEND_URL?.split(',').map((s) => s.trim()) ?? []),
-        'http://159.223.34.178:3001',
-      ];
+      const allowed = process.env.FRONTEND_URL?.split(',').map((s) => s.trim()) ?? [];
       callback(null, allowed.includes(origin));
     },
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],

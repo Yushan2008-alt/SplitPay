@@ -23,13 +23,13 @@ export const validationSchema = Joi.object({
   SIGNED_URL_SECRET: Joi.string().min(64).required(),
   SIGNED_URL_EXPIRES_IN_HOURS: Joi.number().integer().positive().default(72),
 
-  SMTP_HOST: Joi.string().allow('').optional(),
-  SMTP_PORT: Joi.number().port().default(587),
-  SMTP_USER: Joi.string().allow('').optional(),
-  SMTP_PASS: Joi.string().allow('').optional(),
-  SENDGRID_API_KEY: Joi.string().allow('').optional(),
+  MAIL_HOST: Joi.string().allow('').optional(),
+  MAIL_PORT: Joi.number().port().default(587),
+  MAIL_USERNAME: Joi.string().allow('').optional(),
+  MAIL_PASSWORD: Joi.string().allow('').optional(),
   MAIL_FROM: Joi.string().email().optional(),
   FONNTE_TOKEN: Joi.string().allow('').optional(),
+  CRON_SECRET: Joi.string().allow('').optional(),
 
   VAPID_PUBLIC_KEY: Joi.string().allow('').optional(),
   VAPID_PRIVATE_KEY: Joi.string().allow('').optional(),

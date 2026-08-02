@@ -1,8 +1,6 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Job } from 'bullmq';
 import {
   NotificationLogEntity,
   PushSubscriptionEntity,
@@ -11,18 +9,15 @@ import {
   NotificationType,
 } from '../../../database/entities/index.js';
 import { VAPIDProvider, type PushPayload } from '../providers/vapid.provider.js';
-import {
-  QUEUE_NAMES,
-  NotificationJobType,
-  type NotificationJobData,
-  type PaymentReminderJob,
-  type PaymentConfirmedJob,
-  type OverdueAlertJob,
+import type {
+  PaymentReminderJob,
+  PaymentConfirmedJob,
+  OverdueAlertJob,
 } from '../queues/notification.queue.js';
 
-@Processor(QUEUE_NAMES.PUSH)
-export class PushWorker extends WorkerHost {
-  private readonly logger = new Logger(PushWorker.name);
+@Injectable()
+export class PushSender {
+  private readonly logger = new Logger(PushSender.name);
 
   constructor(
     private readonly vapidProvider: VAPIDProvider,
@@ -30,51 +25,11 @@ export class PushWorker extends WorkerHost {
     private readonly pushSubRepo: Repository<PushSubscriptionEntity>,
     @InjectRepository(NotificationLogEntity)
     private readonly notificationLogRepo: Repository<NotificationLogEntity>,
-  ) {
-    super();
-  }
-
-  async process(job: Job<NotificationJobData>): Promise<void> {
-    this.logger.log(
-      `Processing push job ${job.id}: ${job.data.type} for record ${job.data.recordId}`,
-    );
-
-    const { type } = job.data;
-
-    try {
-      switch (type) {
-        case NotificationJobType.PAYMENT_REMINDER:
-          await this.handlePaymentReminder(job.data);
-          break;
-
-        case NotificationJobType.PAYMENT_CONFIRMED:
-          await this.handlePaymentConfirmed(job.data);
-          break;
-
-        case NotificationJobType.OVERDUE_ALERT:
-          await this.handleOverdueAlert(job.data);
-          break;
-
-        case NotificationJobType.GRACE_EXPIRING:
-          this.logger.warn(`Grace expiring push notification not implemented yet`);
-          break;
-
-        default:
-          const _exhaustive: never = type;
-          throw new Error(`Unknown job type: ${_exhaustive}`);
-      }
-    } catch (error) {
-      this.logger.error(
-        `Failed to process push job ${job.id}: ${(error as Error).message}`,
-        error,
-      );
-      throw error; // Re-throw for BullMQ retry
-    }
-  }
+  ) {}
 
   // ─── PAYMENT REMINDER ─────────────────────────────────────────────────────
 
-  private async handlePaymentReminder(data: PaymentReminderJob): Promise<void> {
+  async handlePaymentReminder(data: PaymentReminderJob): Promise<void> {
     const {
       recordId,
       memberId,
@@ -85,7 +40,6 @@ export class PushWorker extends WorkerHost {
       daysUntilDue,
     } = data;
 
-    // Find all active push subscriptions for this member's user
     const member = await this.pushSubRepo.manager
       .createQueryBuilder('GroupMemberEntity', 'member')
       .leftJoinAndSelect('member.user', 'user')
@@ -106,7 +60,6 @@ export class PushWorker extends WorkerHost {
       return;
     }
 
-    // Build push payload
     const urgencyText =
       daysUntilDue === 0
         ? 'Jatuh Tempo Hari Ini'
@@ -136,7 +89,6 @@ export class PushWorker extends WorkerHost {
       ],
     };
 
-    // Send to all devices via Promise.allSettled
     const results = await Promise.allSettled(
       subscriptions.map((sub) =>
         this.vapidProvider.sendPush(
@@ -152,7 +104,6 @@ export class PushWorker extends WorkerHost {
       ),
     );
 
-    // ponytail: Count failures and remove stale subscriptions
     let successCount = 0;
     let failureCount = 0;
     const staleSubscriptions: string[] = [];
@@ -173,7 +124,6 @@ export class PushWorker extends WorkerHost {
       }
     });
 
-    // Remove stale subscriptions (410/404)
     if (staleSubscriptions.length > 0) {
       await this.pushSubRepo.delete(staleSubscriptions);
       this.logger.log(
@@ -185,7 +135,6 @@ export class PushWorker extends WorkerHost {
       `Push reminder sent: ${successCount} success, ${failureCount} failed`,
     );
 
-    // Log notification
     await this.logNotification({
       memberId,
       periodId,
@@ -205,10 +154,9 @@ export class PushWorker extends WorkerHost {
 
   // ─── PAYMENT CONFIRMED ────────────────────────────────────────────────────
 
-  private async handlePaymentConfirmed(data: PaymentConfirmedJob): Promise<void> {
+  async handlePaymentConfirmed(data: PaymentConfirmedJob): Promise<void> {
     const { recordId, memberId, periodId, memberName, serviceName, amountPaid, groupId } = data;
 
-    // Find host's user via group
     const group = await this.pushSubRepo.manager
       .createQueryBuilder('GroupEntity', 'g')
       .leftJoinAndSelect('g.host', 'host')
@@ -277,7 +225,7 @@ export class PushWorker extends WorkerHost {
 
   // ─── OVERDUE ALERT ────────────────────────────────────────────────────────
 
-  private async handleOverdueAlert(data: OverdueAlertJob): Promise<void> {
+  async handleOverdueAlert(data: OverdueAlertJob): Promise<void> {
     const { recordId, memberId, periodId, memberName, serviceName, amountDue, daysOverdue } = data;
 
     const member = await this.pushSubRepo.manager

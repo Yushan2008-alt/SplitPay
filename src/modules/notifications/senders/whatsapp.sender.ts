@@ -1,8 +1,6 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Job } from 'bullmq';
 import {
   NotificationLogEntity,
   NotificationChannel,
@@ -16,69 +14,26 @@ import {
   buildWAConfirmed,
   buildWAOverdue,
 } from '../templates/message-templates.js';
-import {
-  QUEUE_NAMES,
-  NotificationJobType,
-  type NotificationJobData,
-  type PaymentReminderJob,
-  type PaymentConfirmedJob,
-  type OverdueAlertJob,
+import type {
+  PaymentReminderJob,
+  PaymentConfirmedJob,
+  OverdueAlertJob,
 } from '../queues/notification.queue.js';
 
-@Processor(QUEUE_NAMES.WHATSAPP)
-export class WhatsAppWorker extends WorkerHost {
-  private readonly logger = new Logger(WhatsAppWorker.name);
+@Injectable()
+export class WhatsAppSender {
+  private readonly logger = new Logger(WhatsAppSender.name);
 
   constructor(
     private readonly fonnteProvider: FonnteProvider,
     private readonly signedUrlService: SignedUrlService,
     @InjectRepository(NotificationLogEntity)
     private readonly notificationLogRepo: Repository<NotificationLogEntity>,
-  ) {
-    super();
-  }
-
-  async process(job: Job<NotificationJobData>): Promise<void> {
-    this.logger.log(
-      `Processing WhatsApp job ${job.id}: ${job.data.type} for record ${job.data.recordId}`,
-    );
-
-    const { type } = job.data;
-
-    try {
-      switch (type) {
-        case NotificationJobType.PAYMENT_REMINDER:
-          await this.handlePaymentReminder(job.data);
-          break;
-
-        case NotificationJobType.PAYMENT_CONFIRMED:
-          await this.handlePaymentConfirmed(job.data);
-          break;
-
-        case NotificationJobType.OVERDUE_ALERT:
-          await this.handleOverdueAlert(job.data);
-          break;
-
-        case NotificationJobType.GRACE_EXPIRING:
-          this.logger.warn(`Grace expiring WhatsApp not implemented yet`);
-          break;
-
-        default:
-          const _exhaustive: never = type;
-          throw new Error(`Unknown job type: ${_exhaustive}`);
-      }
-    } catch (error) {
-      this.logger.error(
-        `Failed to process WhatsApp job ${job.id}: ${(error as Error).message}`,
-        error,
-      );
-      throw error; // Re-throw for BullMQ retry
-    }
-  }
+  ) {}
 
   // ─── PAYMENT REMINDER ─────────────────────────────────────────────────────
 
-  private async handlePaymentReminder(data: PaymentReminderJob): Promise<void> {
+  async handlePaymentReminder(data: PaymentReminderJob): Promise<void> {
     const {
       recordId,
       memberId,
@@ -122,13 +77,13 @@ export class WhatsAppWorker extends WorkerHost {
     });
 
     if (!result.success) {
-      throw new Error(`WhatsApp send failed: ${result.error}`);
+      this.logger.error(`WhatsApp send failed: ${result.error}`);
     }
   }
 
   // ─── PAYMENT CONFIRMED ────────────────────────────────────────────────────
 
-  private async handlePaymentConfirmed(data: PaymentConfirmedJob): Promise<void> {
+  async handlePaymentConfirmed(data: PaymentConfirmedJob): Promise<void> {
     const { recordId, memberId, periodId, hostPhone, hostName, memberName, serviceName, amountPaid } = data;
 
     if (!hostPhone) {
@@ -151,13 +106,13 @@ export class WhatsAppWorker extends WorkerHost {
     });
 
     if (!result.success) {
-      throw new Error(`WhatsApp send failed: ${result.error}`);
+      this.logger.error(`WhatsApp send failed: ${result.error}`);
     }
   }
 
   // ─── OVERDUE ALERT ────────────────────────────────────────────────────────
 
-  private async handleOverdueAlert(data: OverdueAlertJob): Promise<void> {
+  async handleOverdueAlert(data: OverdueAlertJob): Promise<void> {
     const { recordId, memberId, periodId, memberPhone, memberName, serviceName, hostName, amountDue, dueDate, daysOverdue } = data;
 
     if (!memberPhone) {
@@ -182,7 +137,7 @@ export class WhatsAppWorker extends WorkerHost {
     });
 
     if (!result.success) {
-      throw new Error(`WhatsApp send failed: ${result.error}`);
+      this.logger.error(`WhatsApp send failed: ${result.error}`);
     }
   }
 

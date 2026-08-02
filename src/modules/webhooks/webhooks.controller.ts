@@ -1,11 +1,8 @@
 import { Body, Controller, Headers, HttpCode, HttpStatus, Logger, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { GatewayProvider } from '../../database/entities/enums.js';
 import { PaymentGatewayFactory } from '../payment-gateway/payment-gateway.factory.js';
-import { PAYMENT_WEBHOOK_QUEUE } from './payment-webhook.queue.js';
 import { WebhooksService } from './webhooks.service.js';
 
 @Controller('webhooks')
@@ -15,7 +12,6 @@ export class WebhooksController {
   constructor(
     private readonly webhooksService: WebhooksService,
     private readonly gatewayFactory: PaymentGatewayFactory,
-    @InjectQueue(PAYMENT_WEBHOOK_QUEUE) private readonly webhookQueue: Queue,
   ) {}
 
   @Post('midtrans')
@@ -71,21 +67,11 @@ export class WebhooksController {
     });
 
     if (signatureValid) {
-      await this.webhookQueue.add(
-        'process-webhook',
-        {
-          provider,
-          headers,
-          rawBody,
-          webhookLogId: webhookLog.id,
-        },
-        {
-          attempts: 5,
-          backoff: { type: 'exponential', delay: 2000 },
-          removeOnFail: false,
-          removeOnComplete: 1000,
-        },
-      );
+      await this.webhooksService.processWebhook({
+        provider,
+        rawBody,
+        webhookLogId: webhookLog.id,
+      });
     }
 
     return { received: true };
