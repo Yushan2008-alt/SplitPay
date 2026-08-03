@@ -10,6 +10,8 @@ import { ResponseTransformInterceptor } from './common/interceptors/response-tra
 import { setupSwagger } from './common/swagger.setup.js';
 
 async function bootstrap() {
+  // ponytail: Vercel reserves the TZ env name; Node applies process.env.TZ at runtime
+  process.env.TZ = process.env.TZ || 'Asia/Jakarta';
   const app = await NestFactory.create(AppModule);
 
   // [SECURITY] HTTP Security Headers
